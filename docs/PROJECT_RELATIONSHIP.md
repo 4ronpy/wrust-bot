@@ -64,3 +64,15 @@ La única referencia cruzada permitida es la documentación de diseño de base d
 - `docs/database/westbot_schema.sql`
 
 Estos documentos deben mantenerse alineados en ambos repositorios cuando cambie el schema compartido.
+
+## Corrección de contexto — 2026-11-15
+
+- El repositorio activo para todo el código Rust es `/home/aron/Documents/rustbot`.
+- El repositorio Python `/home/aron/Documents/westbot` es únicamente referencia funcional.
+- Se detectaron artefactos Rust creados por error en el repositorio Python durante fases anteriores. Fueron trasladados a este repositorio el 2026-11-15, sin copiar historiales ni código Python.
+- La documentación de migración autorizada de RustBot vive en `/home/aron/Documents/rustbot/docs/`. Los documentos equivalentes que estén dentro del repositorio Python no deben usarse como fuente de verdad.
+- **Conexión:** ambos procesos pueden apuntar a la misma instancia PostgreSQL de Heroku mediante `DATABASE_URL`; no se hardcodean credenciales.
+- **Conflicto pendiente:** la implementación trasladada es un port funcional de WestBot y usa tablas `public`, mientras este documento y `AGENTS.md` definen `shared`/`bot2`. No se ha alterado el schema ni el alcance sin aprobación; ver `docs/migration/MIGRATION_BLOCKERS.md` B20.
+- No se copian repositorios, historiales, tokens, código Python ni artefactos Rust entre ambos proyectos.
+
+Ver `docs/migration/MIGRATION_PROGRESS.md` para el inventario de artefactos afectados y el estado exacto.

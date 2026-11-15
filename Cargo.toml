@@ -2,16 +2,88 @@
 name = "rustbot"
 version = "0.1.0"
 edition = "2021"
-publish = false
+rust-version = "1.89"
+authors = ["RustBot maintainers"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/4ronpy/wrust-bot"
+
+[workspace]
+
+[lib]
+name = "rustbot"
+path = "src/lib.rs"
 
 [[bin]]
 name = "rustbot"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = "1.0.104"
-poise = "0.7.1"
-sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "signal", "time"] }
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
+# Async runtime
+tokio = { version = "1.41.1", features = ["rt-multi-thread", "macros", "signal", "time", "net"] }
+
+# Discord framework (Serenity re-exported by Poise)
+poise = { version = "0.7.1", default-features = false, features = ["collector", "cache", "chrono"] }
+serenity = { version = "0.12.5", default-features = false, features = [
+    "builder",
+    "cache",
+    "client",
+    "gateway",
+    "model",
+    "native_tls_backend",
+    "utils",
+] }
+
+# HTTP client
+reqwest = { version = "0.12.9", default-features = false, features = ["json", "rustls-tls"] }
+
+# Serialization
+serde = { version = "1.0.215", features = ["derive"] }
+serde_json = "1.0.133"
+
+# Persistence
+sqlx = { version = "0.9.0", default-features = false, features = [
+    "runtime-tokio",
+    "tls-rustls",
+    "postgres",
+    "migrate",
+    "macros",
+    "chrono",
+] }
+
+# Web server for Spotify callback
+axum = { version = "0.7.9", default-features = false, features = ["tokio", "http1", "query"] }
+
+# Logging/tracing
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3.19", features = ["env-filter", "fmt"] }
+
+# Errors
+thiserror = "2.0.6"
+anyhow = "1.0.94"
+
+# Configuration validation
+config = "0.15.0"
+dotenvy = "0.15.7"
+
+# Utilities
+chrono = { version = "0.4.39", features = ["clock", "serde"] }
+async-trait = "0.1.83"
+futures = "0.3.31"
+uuid = { version = "1.11.0", features = ["v4"] }
+image = { version = "0.25.5", default-features = false, features = ["png", "jpeg", "gif"] }
+imageproc = "0.25.0"
+ab_glyph = "0.2.29"
+regex = "1.11.1"
+url = "2.5.4"
+base64 = "0.22.1"
+rand = "0.8.5"
+
+[profile.release]
+opt-level = 3
+lto = true
+
+[profile.dev]
+debug = true
+
+[lints.clippy]
+result_large_err = "allow"
