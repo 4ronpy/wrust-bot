@@ -119,12 +119,25 @@ pub async fn on_error(error: poise::FrameworkError<'_, Data, BotError>) {
             tracing::error!(error = %error, "framework setup failed");
         }
         poise::FrameworkError::Command { error, ctx, .. } => {
+            tracing::error!(
+                command = %ctx.command().qualified_name,
+                user = %ctx.author().id,
+                detail = %error.log_detail(),
+                "command failed"
+            );
             let public = error.public_message();
             if let Err(e) = crate::discord::responses::reply_ephemeral(ctx, public).await {
                 tracing::error!(error = %e, "failed to send error reply");
             }
         }
         poise::FrameworkError::CommandCheckFailed { error, ctx, .. } => {
+            if let Some(error) = &error {
+                tracing::warn!(
+                    command = %ctx.command().qualified_name,
+                    detail = %error.log_detail(),
+                    "command check failed"
+                );
+            }
             let msg = error
                 .map(|e| e.public_message())
                 .unwrap_or_else(|| "No puedes usar este comando.".into());

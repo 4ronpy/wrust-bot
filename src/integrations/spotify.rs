@@ -84,7 +84,11 @@ impl SpotifyClient {
             .await?;
 
         let status = response.status();
-        let payload: Value = response.json().await.unwrap_or_else(|_| json!({}));
+        let payload: Value = match response.json().await {
+            Ok(payload) => payload,
+            Err(error) if status.is_success() => return Err(BotError::Http(error)),
+            Err(_) => json!({}),
+        };
         if !status.is_success() {
             return Err(BotError::InvalidInput(format!(
                 "Spotify rechazó el código: {}",
@@ -95,7 +99,7 @@ impl SpotifyClient {
             )));
         }
 
-        Ok(TokenResponse::from_value(payload))
+        TokenResponse::from_value(payload)
     }
 
     pub async fn refresh(&self, refresh_token: &str) -> Result<TokenResponse> {
@@ -111,7 +115,11 @@ impl SpotifyClient {
             .await?;
 
         let status = response.status();
-        let payload: Value = response.json().await.unwrap_or_else(|_| json!({}));
+        let payload: Value = match response.json().await {
+            Ok(payload) => payload,
+            Err(error) if status.is_success() => return Err(BotError::Http(error)),
+            Err(_) => json!({}),
+        };
         if !status.is_success() {
             return Err(BotError::InvalidInput(format!(
                 "No se pudo refrescar Spotify: {}",
@@ -121,7 +129,7 @@ impl SpotifyClient {
                     .unwrap_or("respuesta inválida")
             )));
         }
-        Ok(TokenResponse::from_value(payload))
+        TokenResponse::from_value(payload)
     }
 
     pub async fn request(
@@ -145,7 +153,11 @@ impl SpotifyClient {
         if status.as_u16() == 204 {
             return Ok(json!({}));
         }
-        let payload: Value = response.json().await.unwrap_or_else(|_| json!({}));
+        let payload: Value = match response.json().await {
+            Ok(payload) => payload,
+            Err(error) if status.is_success() => return Err(BotError::Http(error)),
+            Err(_) => json!({}),
+        };
         if status.as_u16() == 404 {
             return Err(BotError::InvalidInput(
                 "No hay un dispositivo activo. Abre Spotify y reproduce algo.".into(),
@@ -321,13 +333,19 @@ pub struct TokenResponse {
 }
 
 impl TokenResponse {
-    fn from_value(payload: Value) -> Self {
-        Self {
-            access_token: payload
-                .get("access_token")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string(),
+    fn from_value(payload: Value) -> Result<Self> {
+        let access_token = payload
+            .get("access_token")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        if access_token.is_empty() {
+            return Err(BotError::InvalidInput(
+                "Spotify no devolvió un token de acceso válido.".into(),
+            ));
+        }
+        Ok(Self {
+            access_token,
             refresh_token: payload
                 .get("refresh_token")
                 .and_then(Value::as_str)
@@ -340,7 +358,7 @@ impl TokenResponse {
                 .get("expires_in")
                 .and_then(Value::as_i64)
                 .unwrap_or(3600),
-        }
+        })
     }
 }
 
@@ -377,6 +395,11 @@ pub async fn access_token(pool: &DbPool, client: &SpotifyClient, user_id: i64) -
 }
 
 pub async fn save_tokens(pool: &DbPool, user_id: i64, response: TokenResponse) -> Result<()> {
+    if response.access_token.trim().is_empty() {
+        return Err(BotError::InvalidInput(
+            "Spotify no devolvió un token de acceso válido.".into(),
+        ));
+    }
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

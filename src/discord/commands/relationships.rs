@@ -16,18 +16,20 @@ async fn resolve_target(
     }
     if let crate::discord::Context::Prefix(prefix) = ctx {
         if let Some(reference) = &prefix.msg.message_reference {
-            if let Ok(message) = prefix
-                .msg
-                .channel_id
-                .message(ctx.serenity_context(), reference.message_id.unwrap())
-                .await
-            {
-                if let Some(guild_id) = ctx.guild_id() {
-                    if let Ok(member) = guild_id
-                        .member(ctx.serenity_context(), message.author.id)
-                        .await
-                    {
-                        return Ok(Some(member));
+            if let Some(message_id) = reference.message_id {
+                if let Ok(message) = prefix
+                    .msg
+                    .channel_id
+                    .message(ctx.serenity_context(), message_id)
+                    .await
+                {
+                    if let Some(guild_id) = ctx.guild_id() {
+                        if let Ok(member) = guild_id
+                            .member(ctx.serenity_context(), message.author.id)
+                            .await
+                        {
+                            return Ok(Some(member));
+                        }
                     }
                 }
             }

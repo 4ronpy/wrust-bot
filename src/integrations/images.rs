@@ -11,12 +11,7 @@ pub const SHIP_BG: &str =
 pub const PROFILE_BG: &str = "https://media1.tenor.com/m/vVPgFelVA1IAAAAC/blue-box-ao-no-hako.gif";
 
 async fn download(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> {
-    let response = client.get(url).send().await?.error_for_status()?;
-    let bytes = response.bytes().await?;
-    if bytes.len() > 8 * 1024 * 1024 {
-        return Err(BotError::InvalidInput("imagen demasiado grande".into()));
-    }
-    Ok(bytes.to_vec())
+    crate::shared::http::fetch_bytes(client, url, 8 * 1024 * 1024).await
 }
 
 fn decode(bytes: &[u8]) -> Result<DynamicImage> {

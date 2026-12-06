@@ -4,13 +4,13 @@ use url::Url;
 
 /// URL for the isolated PostgreSQL test database.
 pub fn test_database_url() -> Option<String> {
-    let value = env::var("RUSTBOT_TEST_DATABASE_URL").ok()?;
+    let value = env::var("TEST_DATABASE_URL").ok()?;
 
     // Never fall back to the deployment DATABASE_URL. Integration tests must
     // target an explicitly isolated, loopback-only database.
     if !is_isolated_test_url(&value) {
         eprintln!(
-            "SKIP: RUSTBOT_TEST_DATABASE_URL must use loopback and a database name containing `test`; DATABASE_URL is never used"
+            "SKIP: TEST_DATABASE_URL must use loopback and a database name containing `test`; DATABASE_URL is never used"
         );
         return None;
     }

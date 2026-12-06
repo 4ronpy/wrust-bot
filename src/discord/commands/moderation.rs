@@ -30,8 +30,9 @@ pub async fn clear(
         .await;
     }
     let channel = ctx.channel_id();
-    let limit = if matches!(ctx, crate::discord::Context::Prefix(_)) {
-        cantidad as u8 + 1
+    let is_prefix = matches!(ctx, crate::discord::Context::Prefix(_));
+    let limit = if is_prefix {
+        (cantidad + 1).min(100) as u8
     } else {
         cantidad as u8
     };
@@ -50,7 +51,7 @@ pub async fn clear(
         .delete_messages(ctx.serenity_context(), ids.clone())
         .await
         .map_err(BotError::Discord)?;
-    let deleted = if matches!(ctx, crate::discord::Context::Prefix(_)) {
+    let deleted = if is_prefix {
         ids.len().saturating_sub(1)
     } else {
         ids.len()
@@ -295,7 +296,7 @@ pub async fn adwarn(
             ctx,
             responses::error_embed(
                 "Canal no configurado",
-                "Falta RUSTBOT_BAN_LOG_CHANNEL_ID; no se envió la advertencia.",
+                "Falta BAN_LOG_CHANNEL_ID; no se envió la advertencia.",
             ),
         )
         .await;

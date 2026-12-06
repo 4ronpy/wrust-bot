@@ -19,6 +19,7 @@ use std::sync::Arc;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    let _ = dotenvy::dotenv();
     let args: Vec<String> = std::env::args().collect();
     let cli_migrate = matches!(
         args.get(1).map(String::as_str),
@@ -33,12 +34,7 @@ async fn main() -> anyhow::Result<()> {
             )
             .init();
         let database_url = std::env::var("DATABASE_URL")
-            .or_else(|_| std::env::var("RUSTBOT_DATABASE_URL"))
-            .map_err(|_| {
-                BotError::Config(
-                    "DATABASE_URL or RUSTBOT_DATABASE_URL is required for migrations".into(),
-                )
-            })
+            .map_err(|_| BotError::Config("DATABASE_URL is required for migrations".into()))
             .context("migration database configuration")?;
         let pool = DbPool::connect(&database_url).await?;
         migrate(pool.inner()).await?;
@@ -66,16 +62,14 @@ async fn main() -> anyhow::Result<()> {
         .context("connecting to the configured PostgreSQL database")?;
     tracing::info!("database pool created");
 
-    let env_migrate = std::env::var("RUSTBOT_RUN_MIGRATIONS")
+    let env_migrate = std::env::var("RUN_MIGRATIONS")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
     if env_migrate || config.run_migrations {
         tracing::warn!("running SQLx migrations because they were explicitly requested");
         migrate(pool.inner()).await?;
     } else {
-        tracing::info!(
-            "SQLx migrations not run; use `rustbot migrate` or RUSTBOT_RUN_MIGRATIONS=1"
-        );
+        tracing::info!("SQLx migrations not run; use `rustbot migrate` or RUN_MIGRATIONS=1");
     }
 
     let http = http_client()?;
@@ -147,9 +141,7 @@ async fn main() -> anyhow::Result<()> {
             let path = spotify_callback_path(&config);
             spawn_spotify_callback(pool.clone(), spotify, path);
         } else {
-            tracing::info!(
-                "Spotify callback server disabled (set RUSTBOT_SPOTIFY_ENABLE_WEB=true)"
-            );
+            tracing::info!("Spotify callback server disabled (set SPOTIFY_ENABLE_WEB=true)");
         }
     }
     tokio::spawn(crate::discord::events::kiss_reminder_loop(data.clone()));

@@ -73,6 +73,34 @@ pub fn help_embed(
     help_embed_page(category, command_count, latency, staff, 0)
 }
 
+/// Reads the stats snapshot from the embed produced when `/help` was invoked,
+/// so pagination keeps the same numbers instead of showing zeroes.
+pub fn stats_from_embed(embed: &serenity::Embed) -> Option<(usize, u128)> {
+    let value = embed
+        .fields
+        .iter()
+        .find(|field| field.name == "ℹ️ Estadísticas")?
+        .value
+        .as_str();
+    let commands = value
+        .split("Comandos: ")
+        .nth(1)?
+        .split('\n')
+        .next()?
+        .trim()
+        .parse::<usize>()
+        .ok()?;
+    let latency = value
+        .split("Latencia: ")
+        .nth(1)?
+        .split("ms")
+        .next()?
+        .trim()
+        .parse::<u128>()
+        .ok()?;
+    Some((commands, latency))
+}
+
 pub fn help_embed_page(
     category: &str,
     command_count: usize,

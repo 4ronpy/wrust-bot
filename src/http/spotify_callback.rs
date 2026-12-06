@@ -45,7 +45,7 @@ async fn callback(
     Query(query): Query<CallbackQuery>,
 ) -> impl IntoResponse {
     if let Some(error) = query.error {
-        return Html(format!("Error: {error}"));
+        return Html(format!("Error: {}", html_escape(&error)));
     }
     let (Some(code), Some(state_value)) = (query.code, query.state) else {
         return Html("Missing code/state".to_string());
@@ -63,5 +63,35 @@ async fn callback(
             Err(_) => Html("Token storage failed".to_string()),
         },
         Err(_) => Html("Token exchange failed".to_string()),
+    }
+}
+
+fn html_escape(input: &str) -> String {
+    let mut escaped = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&#39;"),
+            _ => escaped.push(ch),
+        }
+    }
+    escaped
+}
+
+#[cfg(test)]
+mod tests {
+    use super::html_escape;
+
+    #[test]
+    fn error_page_escapes_untrusted_input() {
+        let escaped = html_escape("<img src=x onerror=alert(1)>&\"'");
+        assert!(!escaped.contains("<img"));
+        assert!(escaped.contains("&lt;img"));
+        assert!(escaped.contains("&amp;"));
+        assert!(escaped.contains("&quot;"));
+        assert!(escaped.contains("&#39;"));
     }
 }

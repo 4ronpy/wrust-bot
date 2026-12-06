@@ -52,6 +52,27 @@ impl BotError {
         }
     }
 
+    /// Detail written to internal logs only. Never sent to users.
+    pub fn log_detail(&self) -> String {
+        match self {
+            BotError::Database(error) => format!("database error: {error}"),
+            BotError::Http(error) => {
+                let status = error
+                    .status()
+                    .map(|status| status.as_u16().to_string())
+                    .unwrap_or_else(|| "none".into());
+                let host = error
+                    .url()
+                    .and_then(|url| url.host_str().map(str::to_string))
+                    .unwrap_or_else(|| "none".into());
+                format!("http error: status={status} host={host}")
+            }
+            BotError::Discord(error) => format!("discord error: {error}"),
+            BotError::InvalidInput(message) => format!("invalid input: {message}"),
+            _ => self.to_string(),
+        }
+    }
+
     /// Whether the error is likely transient and the caller may retry.
     pub fn is_transient(&self) -> bool {
         matches!(

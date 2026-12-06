@@ -21,6 +21,8 @@ fn otaku_endpoint(category: &str) -> Option<&'static str> {
         "bite" => "bite",
         "lick" => "lick",
         "dance" => "dance",
+        "feed" => "feed",
+        "smack" => "smack",
         "smile" => "smile",
         "blush" => "blush",
         "cry" => "cry",
@@ -74,6 +76,8 @@ fn fallback_gif(category: &str) -> &'static str {
         "wave" => "https://media1.tenor.com/m/FILpB3j7jNsAAAAC/anime-wave.gif",
         "wink" => "https://media1.tenor.com/m/5R2v5EH-xpAAAAAC/anime-wink.gif",
         "handhold" => "https://media1.tenor.com/m/XB3uNV_HLwcAAAAC/anime-holding-hands.gif",
+        "feed" => "https://media1.tenor.com/m/kXE8rG3eN2YAAAAC/anime-feeding.gif",
+        "spank" | "smack" => "https://media1.tenor.com/m/S9Z1VN7gXNwAAAAC/anime-spank.gif",
         _ => "https://media1.tenor.com/m/hTV82mal-eAAAAAC/anime-hug.gif",
     }
 }
@@ -196,6 +200,15 @@ mod tests {
     #[test]
     fn fallback_is_always_available() {
         assert!(fallback_gif("unknown").starts_with("https://"));
+    }
+
+    #[test]
+    fn aliases_resolve_to_supported_categories() {
+        assert_eq!(normalize("nom"), "feed");
+        assert_eq!(normalize("spank"), "smack");
+        assert!(otaku_endpoint(normalize("nom")).is_some());
+        assert!(otaku_endpoint(normalize("spank")).is_some());
+        assert!(fallback_gif(normalize("spank")).starts_with("https://"));
     }
 
     #[tokio::test]

@@ -109,56 +109,59 @@ pub async fn perfil(
             .or_else(|| Some(m.user.default_avatar_url()))
     });
 
+    let married = state.married_at.clone().unwrap_or_default();
+    let together = NaiveDate::parse_from_str(married.get(..10).unwrap_or(""), "%Y-%m-%d")
+        .ok()
+        .map(|d| (today - d).num_days())
+        .unwrap_or(0);
+    embed = embed
+        .field(
+            "💍 Casados",
+            format!(
+                "<@{}>  ×  <@{}>\nDesde: `{married}`\n**{together}** días juntos 💕",
+                target_id, partner_id
+            ),
+            false,
+        )
+        .field(
+            "💋 Besos",
+            format!(
+                "**Total:** {}\n**Racha:** {} días",
+                kiss.total_kisses, kiss.current_streak
+            ),
+            true,
+        )
+        .field("🤗 Abrazos", format!("**Total:** {}", hug.total_hugs), true);
+
+    if let Some(last) = kiss.last_kiss_date {
+        let diff = (today - last).num_days();
+        let last_text = if diff == 0 {
+            "Hoy 💋".to_string()
+        } else if diff == 1 {
+            "Ayer 💋".to_string()
+        } else {
+            format!("Hace **{diff}** días")
+        };
+        embed = embed.field("🕐 Último beso", last_text, true);
+    }
+
+    let phrase = state
+        .love_phrase
+        .clone()
+        .unwrap_or_else(|| "`/frase <texto>` — Establece tu frase de amor".into());
+    embed = embed.field("💖 Frase de amor", phrase, false);
+
     match images::generate_profile(&data.http, &avatar1, avatar2.as_deref()).await {
         Ok(bytes) => {
-            embed = embed.image("attachment://profile.png");
-            let married = state.married_at.clone().unwrap_or_default();
-            let together = NaiveDate::parse_from_str(married.get(..10).unwrap_or(""), "%Y-%m-%d")
-                .ok()
-                .map(|d| (today - d).num_days())
-                .unwrap_or(0);
-            embed = embed
-                .field(
-                    "💍 Casados",
-                    format!(
-                        "<@{}>  ×  <@{}>\nDesde: `{married}`\n**{together}** días juntos 💕",
-                        target_id, partner_id
-                    ),
-                    false,
-                )
-                .field(
-                    "💋 Besos",
-                    format!(
-                        "**Total:** {}\n**Racha:** {} días",
-                        kiss.total_kisses, kiss.current_streak
-                    ),
-                    true,
-                )
-                .field("🤗 Abrazos", format!("**Total:** {}", hug.total_hugs), true);
-
-            if let Some(last) = kiss.last_kiss_date {
-                let diff = (today - last).num_days();
-                let last_text = if diff == 0 {
-                    "Hoy 💋".to_string()
-                } else if diff == 1 {
-                    "Ayer 💋".to_string()
-                } else {
-                    format!("Hace **{diff}** días")
-                };
-                embed = embed.field("🕐 Último beso", last_text, true);
-            }
-
-            let phrase = state
-                .love_phrase
-                .clone()
-                .unwrap_or_else(|| "`/frase <texto>` — Establece tu frase de amor".into());
-            embed = embed.field("💖 Frase de amor", phrase, false);
-            responses::reply_file(ctx, embed, bytes, "profile.png").await
+            responses::reply_file(
+                ctx,
+                embed.image("attachment://profile.png"),
+                bytes,
+                "profile.png",
+            )
+            .await
         }
-        Err(_) => {
-            embed = embed.image(images::PROFILE_BG);
-            responses::reply_embed(ctx, embed).await
-        }
+        Err(_) => responses::reply_embed(ctx, embed.image(images::PROFILE_BG)).await,
     }
 }
 

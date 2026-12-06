@@ -198,7 +198,7 @@ async fn poise_event_handler_inner(
                     .await;
             } else {
                 tracing::warn!(
-                    "GUILD_MODERATION ban event received but RUSTBOT_BAN_LOG_CHANNEL_ID is unset"
+                    "GUILD_MODERATION ban event received but BAN_LOG_CHANNEL_ID is unset"
                 );
             }
         }
@@ -1102,7 +1102,13 @@ async fn update_help_component(
 
     let page_count = help::help_page_count(category);
     let page = page.min(page_count.saturating_sub(1));
-    let embed = help::help_embed_page(category, 0, 0, staff || admin, page);
+    let (command_count, latency) = interaction
+        .message
+        .embeds
+        .first()
+        .and_then(help::stats_from_embed)
+        .unwrap_or_else(|| (crate::discord::commands::command_tree().len(), 0));
+    let embed = help::help_embed_page(category, command_count, latency, staff || admin, page);
     let components = help::help_components(category, page, interaction.user.id.get(), admin, staff);
     let _ = interaction
         .create_response(&ctx.http, serenity::CreateInteractionResponse::Acknowledge)
@@ -1352,10 +1358,27 @@ async fn handle_modal(
                 "Command ID: {command_id}"
             )));
         let support = serenity::ChannelId::new(draft.support_channel_id);
-        let message = support
+        let message = match support
             .send_message(ctx, serenity::CreateMessage::new().embed(embed))
-            .await?;
-        staff_repo::create_report(
+            .await
+        {
+            Ok(message) => message,
+            Err(error) => {
+                tracing::error!(error = %error, "failed to send completed report");
+                let _ = interaction
+                    .create_response(
+                        &ctx.http,
+                        serenity::CreateInteractionResponse::Message(
+                            serenity::CreateInteractionResponseMessage::new()
+                                .content("No se pudo enviar el reporte. Inténtalo de nuevo.")
+                                .ephemeral(true),
+                        ),
+                    )
+                    .await;
+                return Ok(());
+            }
+        };
+        if let Err(error) = staff_repo::create_report(
             &data.pool,
             interaction.user.id.get() as i64,
             interaction.user.name.as_str(),
@@ -1367,8 +1390,25 @@ async fn handle_modal(
             Some(message.id.get() as i64),
             Some(support.get() as i64),
         )
-        .await?;
-        if let Some(logs_channel) = staff_repo::config_i64(&data.pool, "logs_channel").await? {
+        .await
+        {
+            tracing::error!(error = %error, "failed to persist completed report");
+            let _ = interaction
+                .create_response(
+                    &ctx.http,
+                    serenity::CreateInteractionResponse::Message(
+                        serenity::CreateInteractionResponseMessage::new()
+                            .content("No se pudo guardar el reporte. Inténtalo de nuevo.")
+                            .ephemeral(true),
+                    ),
+                )
+                .await;
+            return Ok(());
+        }
+        if let Some(logs_channel) = staff_repo::config_i64(&data.pool, "logs_channel")
+            .await
+            .unwrap_or(None)
+        {
             let log_embed = responses::success_embed(
                 "Reporte de Moderación Completado",
                 format!(
@@ -1541,14 +1581,34 @@ pub async fn kiss_reminder_loop(data: Data) {
                 continue;
             }
             let message = "💋 **¡Recuerden besarse hoy!** No dejen que la racha se pierda.";
-            let user = serenity::UserId::new(a as u64);
-            if let Ok(channel) = user.create_dm_channel(&*data.discord_http).await {
-                let _ = channel
-                    .send_message(
-                        &*data.discord_http,
-                        serenity::CreateMessage::new().content(message),
-                    )
-                    .await;
+            let mut sent = false;
+            for user_id in [a, b] {
+                let user = serenity::UserId::new(user_id as u64);
+                if let Ok(channel) = user.create_dm_channel(&*data.discord_http).await {
+                    if channel
+                        .send_message(
+                            &*data.discord_http,
+                            serenity::CreateMessage::new().content(message),
+                        )
+                        .await
+                        .is_ok()
+                    {
+                        sent = true;
+                        break;
+                    }
+                }
+            }
+            if !sent {
+                if let Some(channel_id) = stats.last_channel_id {
+                    let channel = serenity::ChannelId::new(channel_id as u64);
+                    let _ = channel
+                        .send_message(
+                            &*data.discord_http,
+                            serenity::CreateMessage::new()
+                                .content(format!("<@{a}> <@{b}> {message}")),
+                        )
+                        .await;
+                }
             }
         }
     }

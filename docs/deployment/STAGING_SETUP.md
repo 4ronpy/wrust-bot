@@ -8,12 +8,12 @@
 - `cargo fmt --check`, `cargo check --locked`, `cargo clippy -D warnings`: correctos.
 - **49 tests verdes** contra `rustbot_staging_test`; 12 pruebas de integración reales activas.
 - Migración manual probada con binario release en `rustbot_preflight_test`: 18 tablas en `bot2`/`shared`, 0 en `bot1`/`public`.
-- Arranque con token inválido y sin `RUSTBOT_RUN_MIGRATIONS`: 0 tablas creadas y log `SQLx migrations not run`; confirma que no hay migración automática.
+- Arranque con token inválido y sin `RUN_MIGRATIONS`: 0 tablas creadas y log `SQLx migrations not run`; confirma que no hay migración automática.
 - B20/B21 resueltos para estructura aislada: comparación con dump schema-only sin diferencias de columnas, tipos, defaults, claves, secuencias o índices.
 - `cargo audit`: **1 advisory** en `libsqlite3-sys` procedente del lock de la dependencia opcional `sqlx-sqlite`; `cargo tree` no encuentra ruta compilada, por lo que no está enlazado en el binario. No hay versión parcheada compatible con SQLx 0.9. `cargo audit --ignore RUSTSEC-2026-0459` pasa; ver bloqueador residual.
 - `cargo deny check`: **OK** con `deny.toml`; permite licencias permisivas y documenta las excepciones de mantenimiento `paste`/`ttf-parser`.
-- Registro de comandos: guild-only cuando `RUSTBOT_REGISTER_GLOBAL_COMMANDS=false`; global solo si es `true`.
-- Migraciones: solo `rustbot migrate` o `RUSTBOT_RUN_MIGRATIONS=1`; el worker no migra por defecto.
+- Registro de comandos: guild-only cuando `REGISTER_GLOBAL_COMMANDS=false`; global solo si es `true`.
+- Migraciones: solo `rustbot migrate` o `RUN_MIGRATIONS=1`; el worker no migra por defecto.
 - Sin referencias SQL a `bot1` ni a tablas Rust en `public`; fixtures en `tests/fixtures/staging_seed.sql`.
 - `Procfile` y binario release coinciden: `./target/release/rustbot`; SHA-256 del binario verificado: `d83c335b54b89f12d7ed56b74044a2fa7c5a4623ca9f90f49cb3db0d2fc0cb45`.
 - Fixture sintético probado en `rustbot_staging_test`; solo inserta en `bot2`/`shared`.
@@ -51,7 +51,7 @@ No reutilizar `DISCORD_TOKEN_BOT1`, la base de WestBot ni sus Config Vars. RustB
    - `MESSAGE CONTENT INTENT` (`MESSAGE_CONTENT`).
 4. No activar `PRESENCE INTENT`.
 5. Invitar el bot al guild privado con permisos de lectura, envío, gestión de mensajes, moderación de miembros, ban y embed links; validar permisos reales por canal.
-6. Registrar el ID del guild de pruebas en `RUSTBOT_DEV_GUILD_ID`.
+6. Registrar el ID del guild de pruebas en `DEV_GUILD_ID`.
 7. No usar el mismo token en dos procesos simultáneamente.
 
 ## 4. Variables de entorno
@@ -60,35 +60,37 @@ Crear en la app Heroku nueva. No copiar valores reales a documentación.
 
 | Variable | Requerida | Uso |
 |---|---:|---|
-| `RUSTBOT_DISCORD_TOKEN` | Sí* | Token del bot de pruebas. También se acepta `DISCORD_TOKEN` en una app nueva. |
-| `DATABASE_URL` | Sí | Addon PostgreSQL de staging; Heroku la inyecta. También se acepta `RUSTBOT_DATABASE_URL`. |
-| `RUSTBOT_DEV_GUILD_ID` | Sí | Guild privado donde se registran comandos de prueba. |
-| `RUSTBOT_OWNER_IDS` | Recomendada | IDs owner separados por comas; necesaria para `test_*` y whitelist Spotify. |
-| `RUSTBOT_BAN_LOG_CHANNEL_ID` | Recomendada | Canal de logs de bans y `adwarn`. |
-| `RUSTBOT_LOG_FILTER` | No | Por defecto `rustbot=info`. |
-| `RUSTBOT_RUN_MIGRATIONS` | No | Debe quedar `false`; migrar manualmente. |
-| `RUSTBOT_REGISTER_GLOBAL_COMMANDS` | No | `false` en staging; usar guild commands. |
-| `RUSTBOT_SPOTIFY_ENABLE_WEB` | No | `false` inicialmente. Activar solo con web dyno/URL pública aprobada. |
-| `RUSTBOT_SPOTIFY_CLIENT_ID` | No | Credencial Spotify de pruebas. |
-| `RUSTBOT_SPOTIFY_CLIENT_SECRET` | No | Secreto Spotify de pruebas; nunca en logs. |
-| `RUSTBOT_SPOTIFY_REDIRECT_URI` | No | URL HTTPS de callback de staging. |
-| `RUSTBOT_TENOR_API_KEY` | No | Solo si se usa Tenor explícitamente. |
-| `RUSTBOT_PRIVACY_POLICY_URL` | No | URL de la política. |
+| `DISCORD_TOKEN` | Sí | Token del bot de pruebas. |
+| `DATABASE_URL` | Sí | Addon PostgreSQL de staging; Heroku la inyecta. |
+| `DEV_GUILD_ID` | Sí | Guild privado donde se registran comandos de prueba. |
+| `OWNER_IDS` | Recomendada | IDs owner separados por comas; necesaria para `test_*` y whitelist Spotify. |
+| `BAN_LOG_CHANNEL_ID` | Recomendada | Canal de logs de bans y `adwarn`. |
+| `PREFIX` | No | Prefijo de comandos; por defecto `w.`. |
+| `LOG_FILTER` | No | Por defecto `rustbot=info`. |
+| `RUN_MIGRATIONS` | No | Debe quedar `false`; migrar manualmente. |
+| `REGISTER_GLOBAL_COMMANDS` | No | `false` en staging; usar guild commands. |
+| `SPOTIFY_ENABLE_WEB` | No | `false` inicialmente. Activar solo con web dyno/URL pública aprobada. |
+| `SPOTIFY_CLIENT_ID` | No | Credencial Spotify de pruebas. |
+| `SPOTIFY_CLIENT_SECRET` | No | Secreto Spotify de pruebas; nunca en logs. |
+| `SPOTIFY_REDIRECT_URI` | No | URL HTTPS de callback de staging. |
+| `PUBLIC_URL` | No | Base pública usada para derivar el callback de Spotify. |
+| `TENOR_API_KEY` | No | Solo si se usa Tenor explícitamente. |
+| `PRIVACY_POLICY_URL` | No | URL de la política. |
 
-\* El código acepta `DISCORD_TOKEN` como fallback estándar; en una app nueva es seguro, pero `RUSTBOT_DISCORD_TOKEN` evita compartir nombres con el bot Python.
+En una app nueva es seguro usar nombres estándar; aun así no reutilices las Config Vars ni la base del bot Python.
 
-Para PostgreSQL, si el proveedor exige TLS y la URL no lo incluye, añadir `?sslmode=require`. No usar `RUSTBOT_TEST_DATABASE_URL` en Heroku; es solo para tests locales.
+Para PostgreSQL, si el proveedor exige TLS y la URL no lo incluye, añadir `?sslmode=require`. No usar `TEST_DATABASE_URL` en Heroku; es solo para tests locales.
 
 Ejemplos de configuración (sustituir placeholders manualmente; nunca pegar tokens en el repositorio):
 
 ```bash
-heroku config:set RUSTBOT_DISCORD_TOKEN='<TOKEN_DE_PRUEBAS>' --app NOMBRE_APP_RUSTBOT
-heroku config:set RUSTBOT_DEV_GUILD_ID='<GUILD_ID>' --app NOMBRE_APP_RUSTBOT
-heroku config:set RUSTBOT_OWNER_IDS='<ID1>,<ID2>' --app NOMBRE_APP_RUSTBOT
-heroku config:set RUSTBOT_BAN_LOG_CHANNEL_ID='<CHANNEL_ID>' --app NOMBRE_APP_RUSTBOT
-heroku config:set RUSTBOT_RUN_MIGRATIONS='false' --app NOMBRE_APP_RUSTBOT
-heroku config:set RUSTBOT_REGISTER_GLOBAL_COMMANDS='false' --app NOMBRE_APP_RUSTBOT
-heroku config:set RUSTBOT_SPOTIFY_ENABLE_WEB='false' --app NOMBRE_APP_RUSTBOT
+heroku config:set DISCORD_TOKEN='<TOKEN_DE_PRUEBAS>' --app NOMBRE_APP_RUSTBOT
+heroku config:set DEV_GUILD_ID='<GUILD_ID>' --app NOMBRE_APP_RUSTBOT
+heroku config:set OWNER_IDS='<ID1>,<ID2>' --app NOMBRE_APP_RUSTBOT
+heroku config:set BAN_LOG_CHANNEL_ID='<CHANNEL_ID>' --app NOMBRE_APP_RUSTBOT
+heroku config:set RUN_MIGRATIONS='false' --app NOMBRE_APP_RUSTBOT
+heroku config:set REGISTER_GLOBAL_COMMANDS='false' --app NOMBRE_APP_RUSTBOT
+heroku config:set SPOTIFY_ENABLE_WEB='false' --app NOMBRE_APP_RUSTBOT
 ```
 
 No ejecutar estos comandos sin autorización; la app debe ser nueva y el addon PostgreSQL propio.
@@ -100,7 +102,7 @@ cd /home/aron/Documents/rustbot
 cargo fmt -- --check
 cargo check --locked
 cargo clippy --all-targets --all-features -- -D warnings
-RUSTBOT_TEST_DATABASE_URL="postgres://USER@localhost:5432/rustbot_staging_test" cargo test --all-targets --all-features
+TEST_DATABASE_URL="postgres://USER@localhost:5432/rustbot_staging_test" cargo test --all-targets --all-features
 cargo build --release --locked
 ```
 

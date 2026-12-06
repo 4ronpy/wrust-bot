@@ -42,9 +42,11 @@ INSERT INTO bot2.staff_config (key, value)
 VALUES ('support_channel', '900000000000000011'), ('logs_channel', '900000000000000012')
 ON CONFLICT (key) DO NOTHING;
 
+DELETE FROM bot2.staff_metrics
+WHERE user_id = 900000000000000001 AND date = CURRENT_DATE;
+
 INSERT INTO bot2.staff_metrics (user_id, username, date, messages_sent, commands_used)
-VALUES (900000000000000001, 'staging-staff', CURRENT_DATE, 10, 2)
-ON CONFLICT DO NOTHING;
+VALUES (900000000000000001, 'staging-staff', CURRENT_DATE, 10, 2);
 
 INSERT INTO bot2.tickets
     (ticket_id, channel_id, channel_name, creator_id, creator_name, participants, status)

@@ -472,15 +472,28 @@ pub async fn tictactoe(
     // Button messages are sent through the HTTP API; components still arrive at the gateway.
     let message_id = message.id;
 
-    for _ in 0..9 {
+    while board.contains(&"⬜") {
         let collector =
             serenity::ComponentInteractionCollector::new(ctx.serenity_context().shard.clone())
                 .message_id(message_id)
-                .author_id(current)
                 .timeout(Duration::from_secs(300));
         let Some(interaction) = collector.next().await else {
             break;
         };
+
+        if interaction.user.id != current {
+            let _ = interaction
+                .create_response(
+                    ctx.serenity_context(),
+                    serenity::CreateInteractionResponse::Message(
+                        serenity::CreateInteractionResponseMessage::new()
+                            .content("❌ No es tu turno!")
+                            .ephemeral(true),
+                    ),
+                )
+                .await;
+            continue;
+        }
 
         let custom_id = interaction.data.custom_id.clone();
         let Some(index) = custom_id

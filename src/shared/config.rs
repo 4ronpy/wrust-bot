@@ -1,4 +1,3 @@
-use serde::Deserialize;
 use std::collections::HashSet;
 use std::fmt;
 
@@ -7,69 +6,54 @@ use std::fmt;
 /// Secrets are mandatory; there are no fallback credentials. The struct is
 /// separate from any bot-specific constants (colours, footer text) which live
 /// in `crate::discord::responses`.
-#[derive(Clone, Deserialize)]
+#[derive(Clone)]
 pub struct BotConfig {
     /// Discord bot token. Must be supplied; the bot refuses to start without it.
     pub discord_token: String,
 
     /// PostgreSQL connection string.
-    #[serde(alias = "DATABASE_URL")]
     pub database_url: String,
 
     /// Command prefix (default: `w.`).
-    #[serde(default = "default_prefix")]
     pub prefix: String,
 
     /// comma-separated list of Discord user IDs that are bot owners.
-    #[serde(default, with = "crate::shared::serde_comma_u64")]
     pub owner_ids: Vec<u64>,
 
     /// Guild ID where development/guild commands are registered.
     /// If absent, no guild commands are registered automatically.
-    #[serde(default)]
     pub dev_guild_id: Option<u64>,
 
     /// Optional channel used for automatic ban logs.
-    #[serde(default)]
     pub ban_log_channel_id: Option<u64>,
 
     /// Tenor API key. Optional; GIF commands fall back to other providers
     /// when it is missing.
-    #[serde(default)]
     pub tenor_api_key: Option<String>,
 
     /// Spotify OAuth credentials. Required only for the Spotify domain.
-    #[serde(default)]
     pub spotify_client_id: Option<String>,
-    #[serde(default)]
     pub spotify_client_secret: Option<String>,
 
     /// Public base URL used for the Spotify OAuth callback.
-    #[serde(default)]
     pub public_url: Option<String>,
 
     /// Exact Spotify redirect URI registered in the Spotify dashboard.
-    #[serde(default)]
     pub spotify_redirect_uri: Option<String>,
 
     /// Privacy policy URL shown by `/privacidad`.
-    #[serde(default = "default_privacy_url")]
     pub privacy_policy_url: String,
 
     /// Log filter directive, e.g. `westbot=debug,info`.
-    #[serde(default = "default_log_filter")]
     pub log_filter: String,
 
     /// Explicitly enable the Axum Spotify callback server.
-    #[serde(default)]
     pub spotify_enable_web: bool,
 
     /// Explicitly synchronise global slash commands during startup.
-    #[serde(default)]
     pub register_global_commands: bool,
 
     /// Explicitly run SQLx migrations during startup.
-    #[serde(default)]
     pub run_migrations: bool,
 }
 
@@ -117,52 +101,75 @@ fn default_privacy_url() -> String {
     "https://github.com/4ronpy/westbot-privacy/blob/main/PRIVACY.md".to_string()
 }
 
+fn env_string(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn env_optional_u64(name: &str) -> crate::error::Result<Option<u64>> {
+    match env_string(name) {
+        Some(value) => value.parse::<u64>().map(Some).map_err(|_| {
+            crate::error::BotError::Config(format!("{name} must be a valid Discord snowflake"))
+        }),
+        None => Ok(None),
+    }
+}
+
+fn env_u64_list(name: &str) -> crate::error::Result<Vec<u64>> {
+    match env_string(name) {
+        Some(value) => value
+            .split(',')
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+            .map(|part| {
+                part.parse::<u64>().map_err(|_| {
+                    crate::error::BotError::Config(format!(
+                        "{name} must contain comma-separated Discord IDs"
+                    ))
+                })
+            })
+            .collect(),
+        None => Ok(Vec::new()),
+    }
+}
+
+fn env_bool(name: &str) -> bool {
+    env_string(name)
+        .map(|value| {
+            matches!(
+                value.to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            )
+        })
+        .unwrap_or(false)
+}
+
 impl BotConfig {
-    /// Load configuration from the environment. Variables may be prefixed with
-    /// `RUSTBOT_` to keep this process' credentials separate from WestBot.
+    /// Load configuration from the environment using standard variable names.
     pub fn from_env() -> crate::error::Result<Self> {
-        // Build a layered source: .env (optional), then env vars.
-        // We intentionally do not embed any secrets here.
         let _ = dotenvy::dotenv();
-        let mut builder = config::Config::builder();
 
-        if let Ok(path) = std::env::var("RUSTBOT_CONFIG") {
-            builder = builder.add_source(config::File::with_name(&path).required(false));
-        }
-
-        builder = builder.add_source(
-            config::Environment::with_prefix("RUSTBOT")
-                .prefix_separator("_")
-                .separator("__")
-                .try_parsing(true),
-        );
-
-        // Keep the standard Discord token and Heroku PostgreSQL variables as
-        // compatibility fallbacks. Spotify/API secrets and owner/channel IDs
-        // must use the RustBot-specific prefix to avoid accidental sharing.
-        for (field, names) in [
-            ("discord_token", &["DISCORD_TOKEN"][..]),
-            ("database_url", &["DATABASE_URL"][..]),
-            ("privacy_policy_url", &["PRIVACY_POLICY_URL"][..]),
-        ] {
-            let prefixed = format!("RUSTBOT_{}", field.to_uppercase());
-            if std::env::var(&prefixed).is_ok() {
-                continue;
-            }
-            if let Some(value) = names.iter().find_map(|name| std::env::var(name).ok()) {
-                builder = builder
-                    .set_override(field, value)
-                    .map_err(|e| crate::error::BotError::Config(e.to_string()))?;
-            }
-        }
-
-        let settings = builder
-            .build()
-            .map_err(|e| crate::error::BotError::Config(e.to_string()))?;
-
-        let mut cfg: BotConfig = settings
-            .try_deserialize()
-            .map_err(|e| crate::error::BotError::Config(e.to_string()))?;
+        let mut cfg = BotConfig {
+            discord_token: env_string("DISCORD_TOKEN").unwrap_or_default(),
+            database_url: env_string("DATABASE_URL").unwrap_or_default(),
+            prefix: env_string("PREFIX").unwrap_or_else(default_prefix),
+            owner_ids: env_u64_list("OWNER_IDS")?,
+            dev_guild_id: env_optional_u64("DEV_GUILD_ID")?,
+            ban_log_channel_id: env_optional_u64("BAN_LOG_CHANNEL_ID")?,
+            tenor_api_key: env_string("TENOR_API_KEY"),
+            spotify_client_id: env_string("SPOTIFY_CLIENT_ID"),
+            spotify_client_secret: env_string("SPOTIFY_CLIENT_SECRET"),
+            public_url: env_string("PUBLIC_URL"),
+            spotify_redirect_uri: env_string("SPOTIFY_REDIRECT_URI"),
+            privacy_policy_url: env_string("PRIVACY_POLICY_URL")
+                .unwrap_or_else(default_privacy_url),
+            log_filter: env_string("LOG_FILTER").unwrap_or_else(default_log_filter),
+            spotify_enable_web: env_bool("SPOTIFY_ENABLE_WEB"),
+            register_global_commands: env_bool("REGISTER_GLOBAL_COMMANDS"),
+            run_migrations: env_bool("RUN_MIGRATIONS"),
+        };
 
         cfg.validate()?;
         Ok(cfg)
@@ -171,12 +178,12 @@ impl BotConfig {
     fn validate(&mut self) -> crate::error::Result<()> {
         if self.discord_token.trim().is_empty() {
             return Err(crate::error::BotError::Config(
-                "DISCORD_TOKEN / RUSTBOT_DISCORD_TOKEN is required".into(),
+                "DISCORD_TOKEN is required".into(),
             ));
         }
         if self.database_url.trim().is_empty() {
             return Err(crate::error::BotError::Config(
-                "DATABASE_URL / RUSTBOT_DATABASE_URL is required".into(),
+                "DATABASE_URL is required".into(),
             ));
         }
 

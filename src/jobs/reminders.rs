@@ -26,6 +26,7 @@ pub async fn ignored_reminders_loop(data: Data) {
             .ok()
             .flatten();
         for (reminder_id, reminder) in expired {
+            let mut delivered = false;
             if let Some(channel_id) = logs_channel {
                 let channel = serenity::ChannelId::new(channel_id as u64);
                 let embed = responses::embed_colored("📋 Reporte IGNORADO", 0xFF0000)
@@ -48,14 +49,24 @@ pub async fn ignored_reminders_loop(data: Data) {
                     .footer(serenity::CreateEmbedFooter::new(format!(
                         "Reminder ID: {reminder_id}"
                     )));
-                let _ = channel
+                match channel
                     .send_message(
                         &*data.discord_http,
                         serenity::CreateMessage::new().embed(embed),
                     )
-                    .await;
+                    .await
+                {
+                    Ok(_) => delivered = true,
+                    Err(error) => tracing::warn!(
+                        error = %error,
+                        reminder_id,
+                        "failed to deliver ignored-report reminder"
+                    ),
+                }
             }
-            data.pending_reminders.lock().unwrap().remove(&reminder_id);
+            if delivered {
+                data.pending_reminders.lock().unwrap().remove(&reminder_id);
+            }
         }
     }
 }
