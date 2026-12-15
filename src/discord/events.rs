@@ -1082,7 +1082,7 @@ async fn update_help_component(
     } else {
         false
     };
-    if matches!(category, "moderacion" | "config") && !admin {
+    if matches!(category, "moderacion" | "config" | "honeypot") && !admin {
         let _ = interaction
             .create_response(
                 &ctx.http,

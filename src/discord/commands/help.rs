@@ -12,6 +12,7 @@ const CATEGORIES: &[(&str, &str)] = &[
     ("interacciones", "Interacciones"),
     ("pareja", "Pareja"),
     ("config", "Configuración"),
+    ("honeypot", "Honeypot"),
     ("spotify", "Spotify"),
     ("staff", "Staff"),
 ];
@@ -34,7 +35,7 @@ pub fn help_components(
     let options = CATEGORIES
         .iter()
         .filter(|(value, _)| match *value {
-            "moderacion" | "config" => admin,
+            "moderacion" | "config" | "honeypot" => admin,
             "staff" => staff || admin,
             _ => true,
         })
@@ -215,6 +216,21 @@ pub fn help_embed_page(
                 ("🎫 staff config_tickets", "Categorías de tickets", "/staff config_tickets <acción> [id]"),
             ],
         ),
+        "honeypot" => commands_embed(
+            "🍯 Sistema Honeypot",
+            responses::colors::WARNING,
+            &[
+                ("🍯 honeypot", "Gestiona canales honeypot anti-spam", "/honeypot"),
+                ("➕ create", "Crea una honeypot (softban por defecto)", "/honeypot create <canal> [dias]"),
+                ("🔧 edit", "Cambia la acción de una honeypot", "/honeypot edit ban|softban|timeout|role"),
+                ("📋 list", "Lista las honeypots del servidor", "/honeypot list"),
+                ("ℹ️ info", "Muestra la configuración de una honeypot", "/honeypot info <canal>"),
+                ("🗑️ delete", "Elimina una honeypot", "/honeypot delete <canal>"),
+                ("🧹 delete_all", "Elimina todas las honeypots", "/honeypot delete_all"),
+                ("📝 logging set", "Configura canal o rol de logs", "/logging set channel|role"),
+                ("🚫 logging remove", "Quita canal o rol de logs", "/logging remove channel|role"),
+            ],
+        ),
         "spotify" => commands_embed(
             "🎵 Comandos de Spotify",
             responses::colors::INFO,
@@ -267,7 +283,7 @@ pub fn help_embed_page(
             )
             .field(
                 "Categorías",
-                "📚 Básicos · 🛡️ Moderación · 🎮 Diversión · 🎵 Spotify\n💕 Interacciones · 💍 Pareja · ⚙️ Configuración",
+                "📚 Básicos · 🛡️ Moderación · 🎮 Diversión · 🎵 Spotify\n💕 Interacciones · 💍 Pareja · ⚙️ Configuración · 🍯 Honeypot",
                 false,
             ),
     }
