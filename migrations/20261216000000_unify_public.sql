@@ -1,12 +1,16 @@
 -- Unify all RustBot tables into the standard public schema.
 -- Safe for existing databases that already have tables in public and for
 -- databases where previous migrations created tables in bot2/shared.
+-- If both public and legacy tables contain data, rows are merged into public
+-- with ON CONFLICT DO NOTHING (public wins conflicts), sequences are synced,
+-- and the legacy table is removed.
 
 DO $$
 DECLARE
     tbl text;
     src_schema text;
-    has_rows boolean;
+    cols text;
+    seq_rec record;
     tables text[] := ARRAY[
         'hug_stats',
         'interaction_blocks',
@@ -40,22 +44,53 @@ BEGIN
             IF to_regclass(format('public.%I', tbl)) IS NULL THEN
                 EXECUTE format('ALTER TABLE %I.%I SET SCHEMA public', src_schema, tbl);
             ELSE
-                EXECUTE format(
-                    'SELECT EXISTS (SELECT 1 FROM %I.%I)',
-                    src_schema,
-                    tbl
-                ) INTO has_rows;
+                SELECT string_agg(format('%I', c.column_name), ', ' ORDER BY c.ordinal_position)
+                INTO cols
+                FROM information_schema.columns c
+                WHERE c.table_schema = 'public'
+                  AND c.table_name = tbl
+                  AND EXISTS (
+                      SELECT 1
+                      FROM information_schema.columns l
+                      WHERE l.table_schema = src_schema
+                        AND l.table_name = tbl
+                        AND l.column_name = c.column_name
+                  );
 
-                IF NOT has_rows THEN
-                    EXECUTE format('DROP TABLE %I.%I', src_schema, tbl);
-                ELSE
+                IF cols IS NULL THEN
                     RAISE EXCEPTION
-                        'Both %.% and public.% exist and contain data; manual merge required',
+                        'Table %.% has no columns in common with public.%',
                         src_schema,
                         tbl,
                         tbl;
                 END IF;
+
+                EXECUTE format(
+                    'INSERT INTO public.%I (%s) SELECT %s FROM %I.%I ON CONFLICT DO NOTHING',
+                    tbl,
+                    cols,
+                    cols,
+                    src_schema,
+                    tbl
+                );
+                EXECUTE format('DROP TABLE %I.%I', src_schema, tbl);
             END IF;
+        END LOOP;
+
+        FOR seq_rec IN
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = tbl
+              AND column_default LIKE 'nextval(%'
+        LOOP
+            EXECUTE format(
+                'SELECT setval(pg_get_serial_sequence(%L, %L), COALESCE((SELECT MAX(%I) FROM public.%I), 0) + 1, false)',
+                format('public.%I', tbl),
+                seq_rec.column_name,
+                seq_rec.column_name,
+                tbl
+            );
         END LOOP;
     END LOOP;
 END $$;
