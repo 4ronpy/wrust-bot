@@ -1,4 +1,5 @@
 use chrono::Utc;
+use futures::StreamExt;
 use poise::serenity_prelude::{self as serenity};
 
 use crate::app::Data;
@@ -11,6 +12,9 @@ pub const ACTION_SOFTBAN: &str = "softban";
 pub const ACTION_BAN: &str = "ban";
 pub const ACTION_TIMEOUT: &str = "timeout";
 pub const ACTION_ROLE: &str = "role";
+
+const HONEYPOT_DM_REASON: &str =
+    "Spam automatizado o actividad no autorizada (posible cuenta comprometida).";
 
 pub fn action_label(action: &str) -> &'static str {
     match action {
@@ -81,7 +85,7 @@ fn truncate_chars(input: &str, max: usize) -> String {
     }
 }
 
-fn sample_text(message: &serenity::Message) -> String {
+fn sample_text_for_message(message: &serenity::Message) -> String {
     let mut text = message.content.trim().to_string();
     if text.is_empty() {
         if let Some(attachment) = message.attachments.first() {
@@ -90,32 +94,97 @@ fn sample_text(message: &serenity::Message) -> String {
             text = "[Embed enviado por el usuario]".into();
         }
     }
-    truncate_chars(&text, 1800)
+    truncate_chars(&text, 850)
+}
+
+fn sample_text(messages: &[serenity::Message]) -> String {
+    let parts: Vec<String> = messages
+        .iter()
+        .rev()
+        .map(sample_text_for_message)
+        .filter(|text| !text.is_empty())
+        .collect();
+    truncate_chars(&parts.join("\n"), 1800)
+}
+
+async fn fetch_recent_user_messages(
+    ctx: &serenity::Context,
+    message: &serenity::Message,
+) -> Vec<serenity::Message> {
+    match message
+        .channel_id
+        .messages(ctx, serenity::GetMessages::new().limit(20))
+        .await
+    {
+        Ok(messages) => messages
+            .into_iter()
+            .filter(|item| item.author.id == message.author.id)
+            .take(2)
+            .collect(),
+        Err(error) => {
+            tracing::debug!(
+                error = %error,
+                channel = %message.channel_id,
+                "could not fetch recent messages for honeypot evidence"
+            );
+            Vec::new()
+        }
+    }
+}
+
+async fn collect_evidence_messages(
+    ctx: &serenity::Context,
+    message: &serenity::Message,
+) -> Vec<serenity::Message> {
+    let mut messages = fetch_recent_user_messages(ctx, message).await;
+    // Give a spam burst a brief moment so a leading "." and the following
+    // image can both be captured as evidence.
+    if messages.len() < 2 {
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        let refreshed = fetch_recent_user_messages(ctx, message).await;
+        if refreshed.len() >= messages.len() {
+            messages = refreshed;
+        }
+    }
+    if !messages.iter().any(|item| item.id == message.id) {
+        messages.push(message.clone());
+    }
+    messages.sort_by_key(|item| std::cmp::Reverse(item.id.get()));
+    messages.truncate(2);
+    messages
 }
 
 async fn capture_evidence(
     data: &Data,
-    message: &serenity::Message,
+    messages: &[serenity::Message],
 ) -> Option<CapturedEvidence> {
-    let attachment = message
-        .attachments
-        .iter()
-        .find(|attachment| is_image_attachment(attachment))?;
-    match crate::shared::http::fetch_bytes(&data.http, &attachment.url, 8 * 1024 * 1024).await {
-        Ok(bytes) => Some(CapturedEvidence {
-            data: bytes,
-            filename: sanitize_filename(&attachment.filename),
-            content_type: attachment.content_type.clone(),
-        }),
-        Err(error) => {
-            tracing::warn!(
-                error = %error,
-                attachment = %attachment.id,
-                "failed to download honeypot image evidence"
-            );
-            None
+    for message in messages {
+        let Some(attachment) = message
+            .attachments
+            .iter()
+            .find(|attachment| is_image_attachment(attachment))
+        else {
+            continue;
+        };
+        match crate::shared::http::fetch_bytes(&data.http, &attachment.url, 8 * 1024 * 1024).await
+        {
+            Ok(bytes) => {
+                return Some(CapturedEvidence {
+                    data: bytes,
+                    filename: sanitize_filename(&attachment.filename),
+                    content_type: attachment.content_type.clone(),
+                })
+            }
+            Err(error) => {
+                tracing::warn!(
+                    error = %error,
+                    attachment = %attachment.id,
+                    "failed to download honeypot image evidence"
+                );
+            }
         }
     }
+    None
 }
 
 fn actions_row(event_id: i64) -> serenity::CreateActionRow {
@@ -168,7 +237,7 @@ fn build_log_embed(
         false,
     )
     .field(
-        "🧾 Muestra de texto",
+        "🧾 Muestra (últimos 2 mensajes)",
         if content.is_empty() {
             "Sin texto".to_string()
         } else {
@@ -233,7 +302,7 @@ fn build_report_embed(
     .field("🆔 Evento", format!("`{}`", event.id), true)
     .field("📝 Motivo", truncate_chars(reason, 1000), false)
     .field(
-        "🧾 Muestra de texto",
+        "🧾 Muestra (últimos 2 mensajes)",
         event
             .message_content
             .as_deref()
@@ -314,7 +383,9 @@ pub async fn handle_honeypot_message(
     }
 
     // Spam floods can emit several message events before the first action
-    // finishes. Ignore duplicates for the same user/guild in a short window.
+    // finishes. Ignore duplicates for the same user/guild in a short window,
+    // but leave the message available so the active handler can include the
+    // burst (for example "." followed by an image) in the evidence sample.
     if repo::recent_event_exists(
         &data.pool,
         guild_id.get() as i64,
@@ -323,7 +394,6 @@ pub async fn handle_honeypot_message(
     )
     .await?
     {
-        let _ = message.delete(ctx).await;
         return Ok(true);
     }
 
@@ -338,9 +408,11 @@ pub async fn handle_honeypot_message(
         })
         .unwrap_or_else(|| message.channel_id.to_string());
 
-    // Capture the sample BEFORE executing the action/deleting messages.
-    let evidence = capture_evidence(data, message).await;
-    let content = sample_text(message);
+    // Capture the last two messages as evidence BEFORE executing the action
+    // or deleting messages.
+    let evidence_messages = collect_evidence_messages(ctx, message).await;
+    let evidence = capture_evidence(data, &evidence_messages).await;
+    let content = sample_text(&evidence_messages);
 
     let event_id = repo::create_event(
         &data.pool,
@@ -456,6 +528,14 @@ async fn apply_configured_action(
     match config.action.as_str() {
         ACTION_SOFTBAN => {
             let days = config.delete_days.clamp(0, 7) as u8;
+            send_appeal_dm(
+                ctx,
+                guild_id,
+                user_id,
+                ACTION_SOFTBAN,
+                HONEYPOT_DM_REASON,
+            )
+            .await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, days, &reason)
                 .await?;
@@ -466,6 +546,7 @@ async fn apply_configured_action(
         }
         ACTION_BAN => {
             let days = config.delete_days.clamp(0, 7) as u8;
+            send_appeal_dm(ctx, guild_id, user_id, ACTION_BAN, HONEYPOT_DM_REASON).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, days, &reason)
                 .await?;
@@ -545,12 +626,16 @@ async fn apply_manual_sanction(
             ))
         }
         "kick" => {
+            let dm_reason = format!("{HONEYPOT_DM_REASON}\nDetalle: {reason}");
+            send_appeal_dm(ctx, guild_id, user_id, "kick", &dm_reason).await;
             guild_id
                 .kick_with_reason(&ctx.http, user_id, &audit_reason)
                 .await?;
             Ok("Kick aplicado correctamente".into())
         }
         ACTION_SOFTBAN => {
+            let dm_reason = format!("{HONEYPOT_DM_REASON}\nDetalle: {reason}");
+            send_appeal_dm(ctx, guild_id, user_id, ACTION_SOFTBAN, &dm_reason).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, 1, &audit_reason)
                 .await?;
@@ -558,6 +643,8 @@ async fn apply_manual_sanction(
             Ok("Softban aplicado correctamente · mensajes de 1 día eliminados".into())
         }
         ACTION_BAN => {
+            let dm_reason = format!("{HONEYPOT_DM_REASON}\nDetalle: {reason}");
+            send_appeal_dm(ctx, guild_id, user_id, ACTION_BAN, &dm_reason).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, 1, &audit_reason)
                 .await?;
@@ -568,6 +655,116 @@ async fn apply_manual_sanction(
             "Sanción desconocida: {other}"
         ))),
     }
+}
+
+async fn send_appeal_dm(
+    ctx: &serenity::Context,
+    guild_id: serenity::GuildId,
+    user_id: serenity::UserId,
+    action: &str,
+    reason: &str,
+) {
+    let action_text = match action {
+        ACTION_BAN => "baneado",
+        ACTION_SOFTBAN => "expulsado (softban)",
+        "kick" => "expulsado",
+        _ => return,
+    };
+    let guild_name = ctx
+        .cache
+        .guild(guild_id)
+        .map(|guild| guild.name.clone())
+        .unwrap_or_else(|| "el servidor".to_string());
+    let content = format!(
+        "Has sido **{action_text}** de **{guild_name}**.\n\n\
+         **Motivo:** {reason}\n\n\
+         Si tu cuenta fue comprometida o crees que fue un error, cuando recuperes \
+         el acceso a tu cuenta puedes **apelar** esta sanción contactando con el \
+         equipo de staff del servidor."
+    );
+    match user_id.create_dm_channel(&ctx.http).await {
+        Ok(dm) => {
+            if let Err(error) = dm.id.say(&ctx.http, content).await {
+                tracing::warn!(
+                    error = %error,
+                    user = %user_id,
+                    "failed to send honeypot appeal DM"
+                );
+            }
+        }
+        Err(error) => {
+            tracing::warn!(
+                error = %error,
+                user = %user_id,
+                "failed to open honeypot appeal DM channel"
+            );
+        }
+    }
+}
+
+async fn purge_channel_messages(
+    ctx: &serenity::Context,
+    channel_id: serenity::ChannelId,
+    user_id: serenity::UserId,
+    cutoff: i64,
+) -> u64 {
+    let mut deleted = 0u64;
+    let mut before: Option<serenity::MessageId> = None;
+    for _page in 0..20 {
+        let mut request = serenity::GetMessages::new().limit(100);
+        if let Some(before_id) = before {
+            request = request.before(before_id);
+        }
+        let messages = match channel_id.messages(ctx, request).await {
+            Ok(messages) => messages,
+            Err(error) => {
+                tracing::debug!(
+                    error = %error,
+                    channel = %channel_id,
+                    "honeypot purge could not read channel"
+                );
+                break;
+            }
+        };
+        if messages.is_empty() {
+            break;
+        }
+        let oldest = messages.last().map(|message| message.id);
+        let mut matched = Vec::new();
+        let mut passed_cutoff = false;
+        for message in &messages {
+            let timestamp = message.timestamp.unix_timestamp();
+            if timestamp < cutoff {
+                passed_cutoff = true;
+            }
+            if message.author.id == user_id && timestamp >= cutoff {
+                matched.push(message.id);
+            }
+        }
+        for chunk in matched.chunks(100) {
+            let ids: Vec<serenity::MessageId> = chunk.to_vec();
+            match channel_id.delete_messages(ctx, ids.clone()).await {
+                Ok(()) => deleted += ids.len() as u64,
+                Err(error) => {
+                    tracing::debug!(
+                        error = %error,
+                        channel = %channel_id,
+                        "honeypot bulk delete failed; trying individual deletes"
+                    );
+                    for id in ids {
+                        if channel_id.delete_message(ctx, id).await.is_ok() {
+                            deleted += 1;
+                        }
+                    }
+                }
+            }
+        }
+        if passed_cutoff || messages.len() < 100 {
+            break;
+        }
+        before = oldest;
+    }
+    deleted
 }
 
 /// Deletes the user's messages within the configured day window across all
@@ -605,64 +802,13 @@ async fn purge_recent_user_messages(
     };
 
     let cutoff = (Utc::now() - chrono::Duration::days(i64::from(days))).timestamp();
+    let mut stream = futures::stream::iter(channels.into_iter().map(|channel_id| {
+        purge_channel_messages(ctx, channel_id, user_id, cutoff)
+    }))
+    .buffer_unordered(8);
     let mut deleted = 0u64;
-
-    for channel_id in channels {
-        let mut before: Option<serenity::MessageId> = None;
-        for _page in 0..20 {
-            let mut request = serenity::GetMessages::new().limit(100);
-            if let Some(before_id) = before {
-                request = request.before(before_id);
-            }
-            let messages = match channel_id.messages(ctx, request).await {
-                Ok(messages) => messages,
-                Err(error) => {
-                    tracing::debug!(
-                        error = %error,
-                        channel = %channel_id,
-                        "honeypot purge could not read channel"
-                    );
-                    break;
-                }
-            };
-            if messages.is_empty() {
-                break;
-            }
-            let oldest = messages.last().map(|message| message.id);
-            let mut matched = Vec::new();
-            let mut passed_cutoff = false;
-            for message in &messages {
-                let timestamp = message.timestamp.unix_timestamp();
-                if timestamp < cutoff {
-                    passed_cutoff = true;
-                }
-                if message.author.id == user_id && timestamp >= cutoff {
-                    matched.push(message.id);
-                }
-            }
-            for chunk in matched.chunks(100) {
-                let ids: Vec<serenity::MessageId> = chunk.to_vec();
-                match channel_id.delete_messages(ctx, ids.clone()).await {
-                    Ok(()) => deleted += ids.len() as u64,
-                    Err(error) => {
-                        tracing::debug!(
-                            error = %error,
-                            channel = %channel_id,
-                            "honeypot bulk delete failed; trying individual deletes"
-                        );
-                        for id in ids {
-                            if channel_id.delete_message(ctx, id).await.is_ok() {
-                                deleted += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            if passed_cutoff || messages.len() < 100 {
-                break;
-            }
-            before = oldest;
-        }
+    while let Some(count) = stream.next().await {
+        deleted += count;
     }
     deleted
 }
@@ -731,6 +877,17 @@ async fn reply_modal_ephemeral(
             ),
         )
         .await;
+}
+
+async fn followup_modal_ephemeral(
+    ctx: &serenity::Context,
+    interaction: &serenity::ModalInteraction,
+    content: impl Into<String>,
+) {
+    let builder = serenity::CreateInteractionResponseFollowup::new()
+        .content(content)
+        .ephemeral(true);
+    let _ = interaction.create_followup(&ctx.http, builder).await;
 }
 
 fn event_matches_guild(
@@ -1128,6 +1285,10 @@ pub async fn handle_honeypot_modal(
         return Ok(true);
     }
 
+    // Acknowledge the modal immediately so long sanctions/purges do not expire
+    // the interaction before the report response is sent.
+    let _ = interaction.defer_ephemeral(&ctx.http).await;
+
     let trigger_channel = serenity::ChannelId::new(event.channel_id as u64);
     let sanction_result = match apply_manual_sanction(
         ctx,
@@ -1147,7 +1308,7 @@ pub async fn handle_honeypot_modal(
                 sanction = %sanction,
                 "failed to apply manual honeypot sanction"
             );
-            reply_modal_ephemeral(
+            followup_modal_ephemeral(
                 ctx,
                 interaction,
                 format!(
@@ -1160,15 +1321,14 @@ pub async fn handle_honeypot_modal(
         }
     };
 
-    let report_channel_id = match staff_repo::config_i64(&data.pool, "support_channel").await? {
-        Some(channel) => Some(channel),
-        None => honeypot_log_channel(&data.pool).await?,
-    };
-    let Some(report_channel_id) = report_channel_id else {
-        reply_modal_ephemeral(
+    let Some(report_channel_id) = staff_repo::config_i64(&data.pool, "support_channel").await?
+    else {
+        followup_modal_ephemeral(
             ctx,
             interaction,
-            "❌ Configura el canal de reportes con `/staff config_channel`.",
+            "❌ No tienes un canal de reportes aún configurado.\n\n\
+             Usa `/staff config_channel <canal>` para configurarlo.\n\
+             Puedes revisar los comandos de configuración con `/help` → **Staff**.",
         )
         .await;
         return Ok(true);
@@ -1215,7 +1375,7 @@ pub async fn handle_honeypot_modal(
         Ok(message) => message,
         Err(error) => {
             tracing::error!(error = %error, event_id, "failed to send honeypot report");
-            reply_modal_ephemeral(
+            followup_modal_ephemeral(
                 ctx,
                 interaction,
                 "❌ No se pudo enviar el reporte al canal configurado.",
@@ -1252,7 +1412,7 @@ pub async fn handle_honeypot_modal(
                 event_id,
                 "failed to log honeypot staff command"
             );
-            reply_modal_ephemeral(
+            followup_modal_ephemeral(
                 ctx,
                 interaction,
                 "❌ El reporte se envió, pero no se pudo registrar en la base de datos.",
@@ -1289,7 +1449,7 @@ pub async fn handle_honeypot_modal(
             event_id,
             "failed to persist honeypot report"
         );
-        reply_modal_ephemeral(
+        followup_modal_ephemeral(
             ctx,
             interaction,
             "❌ El reporte se envió, pero no se pudo guardar en la base de datos.",
@@ -1324,7 +1484,7 @@ pub async fn handle_honeypot_modal(
             .await;
     }
 
-    reply_modal_ephemeral(
+    followup_modal_ephemeral(
         ctx,
         interaction,
         format!(
