@@ -20,6 +20,7 @@ async fn member_or_author(
         .ok_or_else(|| BotError::InvalidInput("Usuario no encontrado en el servidor.".into()))
 }
 
+/// Muestra el Instagram de alguien
 #[poise::command(
     slash_command,
     prefix_command,
@@ -30,7 +31,7 @@ async fn member_or_author(
 )]
 pub async fn ig(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Nombre de usuario de Instagram (sin @)")] usuario: String,
+    #[description = "Nombre de usuario de Instagram (sin @)"] #[description_localized("es-ES", "Nombre de usuario de Instagram (sin @)")] usuario: String,
 ) -> Result<()> {
     let username = usuario.trim().trim_start_matches('@');
     if username.is_empty() {
@@ -44,6 +45,7 @@ pub async fn ig(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Muestra el perfil de pareja si estás casado
 #[poise::command(
     slash_command,
     prefix_command,
@@ -54,7 +56,7 @@ pub async fn ig(
 )]
 pub async fn perfil(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario del que quieres ver el perfil")] usuario: Option<
+    #[description = "Usuario del que quieres ver el perfil"] #[description_localized("es-ES", "Usuario del que quieres ver el perfil")] usuario: Option<
         serenity::Member,
     >,
 ) -> Result<()> {
@@ -165,6 +167,7 @@ pub async fn perfil(
     }
 }
 
+/// Establece la frase de amor de tu relación
 #[poise::command(
     slash_command,
     prefix_command,
@@ -175,7 +178,7 @@ pub async fn perfil(
 )]
 pub async fn frase(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "La frase de amor")]
+    #[description = "La frase de amor"] #[description_localized("es-ES", "La frase de amor")]
     #[rest]
     texto: String,
 ) -> Result<()> {

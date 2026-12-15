@@ -71,6 +71,7 @@ fn forbidden(text: &str) -> bool {
         .any(|word| lower.contains(word))
 }
 
+/// Lanza un dado con el número de lados especificado
 #[poise::command(
     slash_command,
     prefix_command,
@@ -81,7 +82,7 @@ fn forbidden(text: &str) -> bool {
 )]
 pub async fn dado(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Número de lados (2-100)")] lados: Option<i64>,
+    #[description = "Número de lados (2-100)"] #[description_localized("es-ES", "Número de lados (2-100)")] lados: Option<i64>,
 ) -> Result<()> {
     if !channel_allowed(ctx, "dado").await? {
         return Ok(());
@@ -104,6 +105,7 @@ pub async fn dado(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Pregúntale algo a la bola mágica 8
 #[poise::command(
     rename = "8ball",
     slash_command,
@@ -115,7 +117,7 @@ pub async fn dado(
 )]
 pub async fn eight_ball(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Tu pregunta")]
+    #[description = "Tu pregunta"] #[description_localized("es-ES", "Tu pregunta")]
     #[rest]
     pregunta: String,
 ) -> Result<()> {
@@ -171,6 +173,7 @@ pub async fn eight_ball(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Lanza una moneda
 #[poise::command(
     slash_command,
     prefix_command,
@@ -193,6 +196,7 @@ pub async fn moneda(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_embed(ctx, embed).await
 }
 
+/// Elige aleatoriamente entre varias opciones
 #[poise::command(
     slash_command,
     prefix_command,
@@ -203,11 +207,11 @@ pub async fn moneda(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn elegir(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Primera opción")] opcion1: String,
-    #[description_localized("es-ES", "Segunda opción")] opcion2: String,
-    #[description_localized("es-ES", "Tercera opción")] opcion3: Option<String>,
-    #[description_localized("es-ES", "Cuarta opción")] opcion4: Option<String>,
-    #[description_localized("es-ES", "Quinta opción")] opcion5: Option<String>,
+    #[description = "Primera opción"] #[description_localized("es-ES", "Primera opción")] opcion1: String,
+    #[description = "Segunda opción"] #[description_localized("es-ES", "Segunda opción")] opcion2: String,
+    #[description = "Tercera opción"] #[description_localized("es-ES", "Tercera opción")] opcion3: Option<String>,
+    #[description = "Cuarta opción"] #[description_localized("es-ES", "Cuarta opción")] opcion4: Option<String>,
+    #[description = "Quinta opción"] #[description_localized("es-ES", "Quinta opción")] opcion5: Option<String>,
 ) -> Result<()> {
     let raw = [Some(opcion1), Some(opcion2), opcion3, opcion4, opcion5];
     for option in raw.iter().flatten().take(2) {
@@ -249,6 +253,7 @@ pub async fn elegir(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Calcula un porcentaje aleatorio de algo
 #[poise::command(
     slash_command,
     prefix_command,
@@ -259,7 +264,7 @@ pub async fn elegir(
 )]
 pub async fn porcentaje(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "¿De qué quieres saber el porcentaje?")]
+    #[description = "¿De qué quieres saber el porcentaje?"] #[description_localized("es-ES", "¿De qué quieres saber el porcentaje?")]
     #[rest]
     cosa: String,
 ) -> Result<()> {
@@ -299,6 +304,7 @@ pub async fn porcentaje(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Calcula la compatibilidad entre dos personas
 #[poise::command(
     slash_command,
     prefix_command,
@@ -309,8 +315,8 @@ pub async fn porcentaje(
 )]
 pub async fn ship(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Primera persona")] persona1: Option<serenity::Member>,
-    #[description_localized("es-ES", "Segunda persona")] persona2: Option<serenity::Member>,
+    #[description = "Primera persona"] #[description_localized("es-ES", "Primera persona")] persona1: Option<serenity::Member>,
+    #[description = "Segunda persona"] #[description_localized("es-ES", "Segunda persona")] persona2: Option<serenity::Member>,
 ) -> Result<()> {
     let author_member = ctx.author_member().await.map(|m| m.into_owned());
     let (p1, p2) = match (persona1, persona2) {
@@ -396,6 +402,7 @@ pub async fn ship(
     }
 }
 
+/// Juega 3 en raya contra otro usuario
 #[poise::command(
     slash_command,
     prefix_command,
@@ -405,7 +412,7 @@ pub async fn ship(
 )]
 pub async fn tictactoe(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario contra quien quieres jugar")]
+    #[description = "Usuario contra quien quieres jugar"] #[description_localized("es-ES", "Usuario contra quien quieres jugar")]
     oponente: serenity::Member,
 ) -> Result<()> {
     if oponente.user.bot {
@@ -595,6 +602,7 @@ pub async fn tictactoe(
     Ok(())
 }
 
+/// Juega piedra, papel o tijera
 #[poise::command(
     slash_command,
     prefix_command,
@@ -604,7 +612,7 @@ pub async fn tictactoe(
 )]
 pub async fn rps(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Tu elección: piedra, papel o tijera")] eleccion: String,
+    #[description = "Tu elección: piedra, papel o tijera"] #[description_localized("es-ES", "Tu elección: piedra, papel o tijera")] eleccion: String,
 ) -> Result<()> {
     let choice = eleccion.to_lowercase();
     let normalized = match choice.as_str() {
@@ -702,6 +710,7 @@ async fn await_number(
     .await
 }
 
+/// Adivina el número del 1 al 100
 #[poise::command(
     slash_command,
     prefix_command,
@@ -717,6 +726,7 @@ pub async fn adivina(ctx: crate::discord::Context<'_>) -> Result<()> {
     await_number(ctx, 7, secret).await
 }
 
+/// Juega al ahorcado
 #[poise::command(
     slash_command,
     prefix_command,
@@ -873,6 +883,7 @@ pub async fn ahorcado(ctx: crate::discord::Context<'_>) -> Result<()> {
     }
 }
 
+/// Adivina la palabra con pistas
 #[poise::command(
     slash_command,
     prefix_command,
@@ -1067,6 +1078,7 @@ pub async fn palabra(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Juego de verdad o reto
 #[poise::command(
     slash_command,
     prefix_command,
@@ -1077,7 +1089,7 @@ pub async fn palabra(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn verdad_reto(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario al que quieres retar")] usuario: Option<
+    #[description = "Usuario al que quieres retar"] #[description_localized("es-ES", "Usuario al que quieres retar")] usuario: Option<
         serenity::Member,
     >,
 ) -> Result<()> {
@@ -1113,6 +1125,7 @@ pub async fn verdad_reto(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Envía un meme aleatorio
 #[poise::command(
     slash_command,
     prefix_command,

@@ -47,6 +47,7 @@ async fn send_error(ctx: crate::discord::Context<'_>, message: impl Into<String>
     send_embed(ctx, responses::error_embed("Spotify", message)).await
 }
 
+/// Comandos de Spotify
 #[poise::command(
     slash_command,
     prefix_command,
@@ -81,6 +82,7 @@ pub async fn spotify(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Gestión de la whitelist de Spotify
 #[poise::command(
     slash_command,
     prefix_command,
@@ -97,6 +99,7 @@ pub async fn whitelist(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Añadir usuario a la whitelist
 #[poise::command(
     slash_command,
     prefix_command,
@@ -105,7 +108,7 @@ pub async fn whitelist(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn add(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario")] user: serenity::User,
+    #[description = "Usuario"] #[description_localized("es-ES", "Usuario")] user: serenity::User,
 ) -> Result<()> {
     if matches!(ctx, crate::discord::Context::Prefix(_)) {
         return send_error(ctx, "Usa `/spotify whitelist add` en slash.").await;
@@ -122,6 +125,7 @@ pub async fn add(
     .await
 }
 
+/// Quitar usuario de la whitelist
 #[poise::command(
     slash_command,
     prefix_command,
@@ -130,7 +134,7 @@ pub async fn add(
 )]
 pub async fn remove(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario")] user: serenity::User,
+    #[description = "Usuario"] #[description_localized("es-ES", "Usuario")] user: serenity::User,
 ) -> Result<()> {
     if matches!(ctx, crate::discord::Context::Prefix(_)) {
         return send_error(ctx, "Usa `/spotify whitelist remove` en slash.").await;
@@ -147,6 +151,7 @@ pub async fn remove(
     .await
 }
 
+/// Listar whitelist
 #[poise::command(
     slash_command,
     prefix_command,
@@ -178,6 +183,7 @@ pub async fn list(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Vincular tu cuenta de Spotify
 #[poise::command(
     slash_command,
     prefix_command,
@@ -232,6 +238,7 @@ pub async fn conectar(ctx: crate::discord::Context<'_>) -> Result<()> {
     Ok(())
 }
 
+/// Finalizar la conexión con CODE y STATE
 #[poise::command(
     slash_command,
     prefix_command,
@@ -241,8 +248,8 @@ pub async fn conectar(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn completar(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "CODE")] code: String,
-    #[description_localized("es-ES", "STATE")] state: String,
+    #[description = "CODE"] #[description_localized("es-ES", "CODE")] code: String,
+    #[description = "STATE"] #[description_localized("es-ES", "STATE")] state: String,
 ) -> Result<()> {
     if matches!(ctx, crate::discord::Context::Prefix(_)) {
         return send_error(
@@ -276,6 +283,7 @@ pub async fn completar(
     .await
 }
 
+/// Estado de la conexión de Spotify
 #[poise::command(
     slash_command,
     prefix_command,
@@ -299,6 +307,7 @@ pub async fn status(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Desconectar Spotify
 #[poise::command(
     slash_command,
     prefix_command,
@@ -341,6 +350,7 @@ async fn play_query(ctx: crate::discord::Context<'_>, query: &str) -> Result<()>
     send_embed(ctx, track_embed("Reproduciendo", &track)).await
 }
 
+/// Reproduce una canción
 #[poise::command(
     slash_command,
     prefix_command,
@@ -350,7 +360,7 @@ async fn play_query(ctx: crate::discord::Context<'_>, query: &str) -> Result<()>
 )]
 pub async fn play(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Búsqueda")]
+    #[description = "Búsqueda"] #[description_localized("es-ES", "Búsqueda")]
     #[rest]
     query: Option<String>,
 ) -> Result<()> {
@@ -364,6 +374,7 @@ pub async fn play(
     send_embed(ctx, responses::success_embed("Spotify", "Reproduciendo.")).await
 }
 
+/// Pausa la reproducción
 #[poise::command(
     slash_command,
     prefix_command,
@@ -379,6 +390,7 @@ pub async fn pause(ctx: crate::discord::Context<'_>) -> Result<()> {
     send_embed(ctx, responses::success_embed("Spotify", "Pausado.")).await
 }
 
+/// Reanuda la reproducción
 #[poise::command(
     slash_command,
     prefix_command,
@@ -394,6 +406,7 @@ pub async fn resume(ctx: crate::discord::Context<'_>) -> Result<()> {
     send_embed(ctx, responses::success_embed("Spotify", "Reanudado.")).await
 }
 
+/// Siguiente pista
 #[poise::command(
     slash_command,
     prefix_command,
@@ -409,6 +422,7 @@ pub async fn siguiente(ctx: crate::discord::Context<'_>) -> Result<()> {
     send_embed(ctx, responses::success_embed("Spotify", "Siguiente pista.")).await
 }
 
+/// Pista anterior
 #[poise::command(
     slash_command,
     prefix_command,
@@ -430,6 +444,7 @@ pub async fn prev(ctx: crate::discord::Context<'_>) -> Result<()> {
     send_embed(ctx, responses::success_embed("Spotify", "Pista anterior.")).await
 }
 
+/// Ajusta el volumen
 #[poise::command(
     slash_command,
     prefix_command,
@@ -439,7 +454,7 @@ pub async fn prev(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn volume(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Porcentaje 0-100")] percent: i64,
+    #[description = "Porcentaje 0-100"] #[description_localized("es-ES", "Porcentaje 0-100")] percent: i64,
 ) -> Result<()> {
     let percent = percent.clamp(0, 100);
     let (token, spotify) = token_for(ctx).await?;
@@ -459,6 +474,7 @@ pub async fn volume(
     .await
 }
 
+/// Busca canciones
 #[poise::command(
     slash_command,
     prefix_command,
@@ -468,7 +484,7 @@ pub async fn volume(
 )]
 pub async fn search(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Búsqueda")]
+    #[description = "Búsqueda"] #[description_localized("es-ES", "Búsqueda")]
     #[rest]
     query: String,
 ) -> Result<()> {
@@ -499,6 +515,7 @@ pub async fn search(
     send_embed(ctx, embed).await
 }
 
+/// Añade una canción a la cola
 #[poise::command(
     slash_command,
     prefix_command,
@@ -508,7 +525,7 @@ pub async fn search(
 )]
 pub async fn queue(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Búsqueda")]
+    #[description = "Búsqueda"] #[description_localized("es-ES", "Búsqueda")]
     #[rest]
     query: String,
 ) -> Result<()> {
@@ -529,6 +546,7 @@ pub async fn queue(
     send_embed(ctx, track_embed("En cola", &track)).await
 }
 
+/// Reproduce una playlist
 #[poise::command(
     slash_command,
     prefix_command,
@@ -538,7 +556,7 @@ pub async fn queue(
 )]
 pub async fn playlist(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Nombre, link o ID")]
+    #[description = "Nombre, link o ID"] #[description_localized("es-ES", "Nombre, link o ID")]
     #[rest]
     playlist: String,
 ) -> Result<()> {
@@ -618,6 +636,7 @@ pub async fn playlist(
     .await
 }
 
+/// Activa o desactiva shuffle
 #[poise::command(
     slash_command,
     prefix_command,
@@ -627,7 +646,7 @@ pub async fn playlist(
 )]
 pub async fn shuffle(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "on/off")] state: String,
+    #[description = "on/off"] #[description_localized("es-ES", "on/off")] state: String,
 ) -> Result<()> {
     let value = match state.to_lowercase().as_str() {
         "on" | "true" | "1" | "si" | "sí" | "yes" => "true",
@@ -656,6 +675,7 @@ pub async fn shuffle(
     .await
 }
 
+/// Configura repetición
 #[poise::command(
     slash_command,
     prefix_command,
@@ -665,7 +685,7 @@ pub async fn shuffle(
 )]
 pub async fn repeat(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "off/track/context")] mode: String,
+    #[description = "off/track/context"] #[description_localized("es-ES", "off/track/context")] mode: String,
 ) -> Result<()> {
     let value = mode.to_lowercase();
     if !["off", "track", "context"].contains(&value.as_str()) {
@@ -688,6 +708,7 @@ pub async fn repeat(
     .await
 }
 
+/// Reproduce una canción por búsqueda
 #[poise::command(
     slash_command,
     prefix_command,
@@ -696,7 +717,7 @@ pub async fn repeat(
 )]
 pub async fn sp(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Búsqueda")]
+    #[description = "Búsqueda"] #[description_localized("es-ES", "Búsqueda")]
     #[rest]
     query: String,
 ) -> Result<()> {

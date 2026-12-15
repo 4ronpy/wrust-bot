@@ -73,6 +73,7 @@ fn config_components(channel_id: u64, requester_id: u64) -> Vec<serenity::Create
     ])]
 }
 
+/// Configurar comandos por canal
 #[poise::command(
     slash_command,
     prefix_command,
@@ -82,7 +83,7 @@ fn config_components(channel_id: u64, requester_id: u64) -> Vec<serenity::Create
 )]
 pub async fn channel_config(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal a configurar (por defecto el actual)")] canal: Option<
+    #[description = "Canal a configurar (por defecto el actual)"] #[description_localized("es-ES", "Canal a configurar (por defecto el actual)")] canal: Option<
         serenity::GuildChannel,
     >,
 ) -> Result<()> {

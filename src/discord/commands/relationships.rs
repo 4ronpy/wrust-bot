@@ -106,6 +106,7 @@ async fn status_text(
     }
 }
 
+/// Muestra y formaliza el casamiento de una pareja
 #[poise::command(
     slash_command,
     prefix_command,
@@ -116,7 +117,7 @@ async fn status_text(
 )]
 pub async fn casamiento(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "La persona con la que quieres revisar el estado")]
+    #[description = "La persona con la que quieres revisar el estado"] #[description_localized("es-ES", "La persona con la que quieres revisar el estado")]
     usuario: Option<serenity::Member>,
 ) -> Result<()> {
     if !channel_allowed(ctx).await? {
@@ -208,6 +209,7 @@ pub async fn casamiento(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Muestra el resumen de tu pareja y sus desbloqueos
 #[poise::command(
     slash_command,
     prefix_command,
@@ -218,7 +220,7 @@ pub async fn casamiento(
 )]
 pub async fn pareja(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "La persona con la que quieres ver el resumen")]
+    #[description = "La persona con la que quieres ver el resumen"] #[description_localized("es-ES", "La persona con la que quieres ver el resumen")]
     usuario: Option<serenity::Member>,
 ) -> Result<()> {
     if !channel_allowed(ctx).await? {
@@ -276,6 +278,7 @@ pub async fn pareja(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Disuelve el casamiento activo con tu pareja
 #[poise::command(
     slash_command,
     prefix_command,
@@ -286,7 +289,7 @@ pub async fn pareja(
 )]
 pub async fn divorcio(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Tu pareja actual")] usuario: Option<serenity::Member>,
+    #[description = "Tu pareja actual"] #[description_localized("es-ES", "Tu pareja actual")] usuario: Option<serenity::Member>,
 ) -> Result<()> {
     if !channel_allowed(ctx).await? {
         return Ok(());
@@ -325,6 +328,7 @@ pub async fn divorcio(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Recupera 1 día de racha de besos (3 usos por mes)
 #[poise::command(
     slash_command,
     prefix_command,
@@ -335,7 +339,7 @@ pub async fn divorcio(
 )]
 pub async fn recuperar(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Tu pareja")] usuario: Option<serenity::Member>,
+    #[description = "Tu pareja"] #[description_localized("es-ES", "Tu pareja")] usuario: Option<serenity::Member>,
 ) -> Result<()> {
     if !channel_allowed(ctx).await? {
         return Ok(());
@@ -392,6 +396,7 @@ fn owner(ctx: crate::discord::Context<'_>) -> bool {
     ctx.data().config.is_owner(ctx.author().id.get())
 }
 
+/// Testing: asigna una racha
 #[poise::command(
     slash_command,
     prefix_command,
@@ -427,6 +432,7 @@ pub async fn test_setstreak(
     .await
 }
 
+/// Testing: asigna total de besos
 #[poise::command(
     slash_command,
     prefix_command,
@@ -461,6 +467,7 @@ pub async fn test_setkisses(
     .await
 }
 
+/// Testing: desbloquea casamiento
 #[poise::command(
     slash_command,
     prefix_command,
@@ -495,6 +502,7 @@ pub async fn test_forceunlock(
     .await
 }
 
+/// Testing: fuerza casamiento
 #[poise::command(
     slash_command,
     prefix_command,
@@ -536,6 +544,7 @@ pub async fn test_forcemarry(
     }
 }
 
+/// Testing: fuerza divorcio
 #[poise::command(
     slash_command,
     prefix_command,
@@ -577,6 +586,7 @@ pub async fn test_forcedivorce(
     }
 }
 
+/// Testing: resetea recuperaciones
 #[poise::command(
     slash_command,
     prefix_command,

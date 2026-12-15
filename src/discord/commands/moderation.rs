@@ -5,6 +5,7 @@ use crate::discord::responses;
 use crate::error::{BotError, Result};
 use crate::persistence::staff as staff_repo;
 
+/// Borra una cantidad específica de mensajes
 #[poise::command(
     slash_command,
     prefix_command,
@@ -17,7 +18,7 @@ use crate::persistence::staff as staff_repo;
 )]
 pub async fn clear(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Cantidad de mensajes a borrar (1-100)")] cantidad: i64,
+    #[description = "Cantidad de mensajes a borrar (1-100)"] #[description_localized("es-ES", "Cantidad de mensajes a borrar (1-100)")] cantidad: i64,
 ) -> Result<()> {
     if !(1..=100).contains(&cantidad) {
         return responses::reply_embed(
@@ -63,6 +64,7 @@ pub async fn clear(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Silencia a un miembro temporalmente
 #[poise::command(
     slash_command,
     prefix_command,
@@ -75,9 +77,9 @@ pub async fn clear(
 )]
 pub async fn timeout(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "El miembro a silenciar")] miembro: serenity::Member,
-    #[description_localized("es-ES", "Duración en minutos (1-40320)")] minutos: i64,
-    #[description_localized("es-ES", "Razón del silencio")]
+    #[description = "El miembro a silenciar"] #[description_localized("es-ES", "El miembro a silenciar")] miembro: serenity::Member,
+    #[description = "Duración en minutos (1-40320)"] #[description_localized("es-ES", "Duración en minutos (1-40320)")] minutos: i64,
+    #[description = "Razón del silencio"] #[description_localized("es-ES", "Razón del silencio")]
     #[rest]
     razon: Option<String>,
 ) -> Result<()> {
@@ -146,6 +148,7 @@ pub async fn timeout(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Quita el silencio de un miembro
 #[poise::command(
     slash_command,
     prefix_command,
@@ -158,7 +161,7 @@ pub async fn timeout(
 )]
 pub async fn untimeout(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "El miembro al que quitar el silencio")]
+    #[description = "El miembro al que quitar el silencio"] #[description_localized("es-ES", "El miembro al que quitar el silencio")]
     miembro: serenity::Member,
 ) -> Result<()> {
     if miembro.communication_disabled_until.is_none() {
@@ -188,6 +191,7 @@ pub async fn untimeout(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Advierte a un usuario que está cerca de ser baneado
 #[poise::command(
     slash_command,
     prefix_command,
@@ -196,8 +200,8 @@ pub async fn untimeout(
 )]
 pub async fn adwarn(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "El usuario a advertir")] usuario: serenity::Member,
-    #[description_localized("es-ES", "Razón de la advertencia")]
+    #[description = "El usuario a advertir"] #[description_localized("es-ES", "El usuario a advertir")] usuario: serenity::Member,
+    #[description = "Razón de la advertencia"] #[description_localized("es-ES", "Razón de la advertencia")]
     #[rest]
     razon: Option<String>,
 ) -> Result<()> {

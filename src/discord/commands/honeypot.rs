@@ -152,6 +152,7 @@ async fn validate_role(
     Ok(())
 }
 
+/// Sistema de canales honeypot anti-spam
 #[poise::command(
     slash_command,
     prefix_command,
@@ -177,6 +178,7 @@ pub async fn honeypot(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_embed(ctx, embed).await
 }
 
+/// Crea una honeypot (softban por defecto)
 #[poise::command(
     slash_command,
     prefix_command,
@@ -186,8 +188,8 @@ pub async fn honeypot(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn create(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal que será honeypot")] canal: serenity::GuildChannel,
-    #[description_localized("es-ES", "Días de mensajes a eliminar (0-7, por defecto 1)")]
+    #[description = "Canal que será honeypot"] #[description_localized("es-ES", "Canal que será honeypot")] canal: serenity::GuildChannel,
+    #[description = "Días de mensajes a eliminar (0-7, por defecto 1)"] #[description_localized("es-ES", "Días de mensajes a eliminar (0-7, por defecto 1)")]
     dias: Option<i64>,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
@@ -217,6 +219,7 @@ pub async fn create(
     .await
 }
 
+/// Edita la acción de una honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -233,6 +236,7 @@ pub async fn edit(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Configura la honeypot como Ban
 #[poise::command(
     slash_command,
     prefix_command,
@@ -242,8 +246,8 @@ pub async fn edit(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn ban(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
-    #[description_localized("es-ES", "Días de mensajes a eliminar (0-7)")] dias: Option<i64>,
+    #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
+    #[description = "Días de mensajes a eliminar (0-7)"] #[description_localized("es-ES", "Días de mensajes a eliminar (0-7)")] dias: Option<i64>,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -275,6 +279,7 @@ pub async fn ban(
     .await
 }
 
+/// Configura la honeypot como Softban
 #[poise::command(
     slash_command,
     prefix_command,
@@ -284,8 +289,8 @@ pub async fn ban(
 )]
 pub async fn softban(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
-    #[description_localized("es-ES", "Días de mensajes a eliminar (0-7)")] dias: Option<i64>,
+    #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
+    #[description = "Días de mensajes a eliminar (0-7)"] #[description_localized("es-ES", "Días de mensajes a eliminar (0-7)")] dias: Option<i64>,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -317,6 +322,7 @@ pub async fn softban(
     .await
 }
 
+/// Configura la honeypot como Timeout con limpieza de mensajes
 #[poise::command(
     slash_command,
     prefix_command,
@@ -326,10 +332,10 @@ pub async fn softban(
 )]
 pub async fn timeout(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
-    #[description_localized("es-ES", "Duración en horas (1-672, por defecto 24)")]
+    #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
+    #[description = "Duración en horas (1-672, por defecto 24)"] #[description_localized("es-ES", "Duración en horas (1-672, por defecto 24)")]
     horas: Option<i64>,
-    #[description_localized("es-ES", "Días de mensajes a eliminar en todos los canales (0-7)")]
+    #[description = "Días de mensajes a eliminar en todos los canales (0-7)"] #[description_localized("es-ES", "Días de mensajes a eliminar en todos los canales (0-7)")]
     dias: Option<i64>,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
@@ -366,6 +372,7 @@ pub async fn timeout(
     .await
 }
 
+/// Configura la honeypot para asignar un rol
 #[poise::command(
     slash_command,
     prefix_command,
@@ -375,8 +382,8 @@ pub async fn timeout(
 )]
 pub async fn role(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
-    #[description_localized("es-ES", "Rol que se asignará al infractor")] rol: serenity::Role,
+    #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
+    #[description = "Rol que se asignará al infractor"] #[description_localized("es-ES", "Rol que se asignará al infractor")] rol: serenity::Role,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -408,6 +415,7 @@ pub async fn role(
     .await
 }
 
+/// Lista las honeypots del servidor
 #[poise::command(
     slash_command,
     prefix_command,
@@ -444,6 +452,7 @@ pub async fn list(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_embed(ctx, embed).await
 }
 
+/// Muestra la configuración de una honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -453,7 +462,7 @@ pub async fn list(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn info(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
+    #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -485,6 +494,7 @@ pub async fn info(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Elimina una honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -494,7 +504,7 @@ pub async fn info(
 )]
 pub async fn delete(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
+    #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -517,6 +527,7 @@ pub async fn delete(
     }
 }
 
+/// Elimina todas las honeypots del servidor
 #[poise::command(
     slash_command,
     prefix_command,
@@ -539,6 +550,7 @@ pub async fn delete_all(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Configura el logging del módulo honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -554,6 +566,7 @@ pub async fn logging(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Configura canal o rol de logs de honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -566,6 +579,7 @@ pub async fn set(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_ephemeral(ctx, "Usa `/logging set channel|role`.").await
 }
 
+/// Quita canal o rol de logs de honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -578,6 +592,7 @@ pub async fn remove(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_ephemeral(ctx, "Usa `/logging remove channel|role`.").await
 }
 
+/// Configura el canal de logs de honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -588,7 +603,7 @@ pub async fn remove(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn set_channel(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal de logs")] canal: serenity::GuildChannel,
+    #[description = "Canal de logs"] #[description_localized("es-ES", "Canal de logs")] canal: serenity::GuildChannel,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -619,6 +634,7 @@ pub async fn set_channel(
     .await
 }
 
+/// Configura el rol mencionado en logs de honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -629,7 +645,7 @@ pub async fn set_channel(
 )]
 pub async fn set_role(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Rol a mencionar")] rol: serenity::Role,
+    #[description = "Rol a mencionar"] #[description_localized("es-ES", "Rol a mencionar")] rol: serenity::Role,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -658,6 +674,7 @@ pub async fn set_role(
     .await
 }
 
+/// Quita el canal de logs de honeypot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -678,6 +695,7 @@ pub async fn remove_channel(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
+/// Quita el rol mencionado en logs de honeypot
 #[poise::command(
     slash_command,
     prefix_command,

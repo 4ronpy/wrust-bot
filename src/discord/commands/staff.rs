@@ -30,6 +30,7 @@ async fn require_staff(ctx: crate::discord::Context<'_>) -> Result<bool> {
     }
 }
 
+/// Comandos de gestión del staff
 #[poise::command(
     slash_command,
     prefix_command,
@@ -82,6 +83,7 @@ pub async fn staff(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_embed(ctx, embed).await
 }
 
+/// Ver métricas de un miembro del staff
 #[allow(deprecated)]
 #[poise::command(
     slash_command,
@@ -92,8 +94,8 @@ pub async fn staff(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn metrics(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Miembro del staff")] usuario: serenity::Member,
-    #[description_localized("es-ES", "Días a revisar")] dias: Option<i64>,
+    #[description = "Miembro del staff"] #[description_localized("es-ES", "Miembro del staff")] usuario: serenity::Member,
+    #[description = "Días a revisar"] #[description_localized("es-ES", "Días a revisar")] dias: Option<i64>,
 ) -> Result<()> {
     if !require_staff(ctx).await? {
         return Ok(());
@@ -205,6 +207,7 @@ pub async fn metrics(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Ver ranking del staff por métrica
 #[poise::command(
     slash_command,
     prefix_command,
@@ -215,12 +218,9 @@ pub async fn metrics(
 )]
 pub async fn leaderboard(
     ctx: crate::discord::Context<'_>,
-    #[description_localized(
-        "es-ES",
-        "Métrica: messages_sent, commands_used, tickets_handled, tickets_participated"
-    )]
+    #[description = "Métrica: messages_sent, commands_used, tickets_handled, tickets_participated"] #[description_localized("es-ES", "Métrica: messages_sent, commands_used, tickets_handled, tickets_participated")]
     metrica: String,
-    #[description_localized("es-ES", "Días a revisar")] dias: Option<i64>,
+    #[description = "Días a revisar"] #[description_localized("es-ES", "Días a revisar")] dias: Option<i64>,
 ) -> Result<()> {
     let dias = dias.unwrap_or(30);
     if !(1..=365).contains(&dias) {
@@ -254,6 +254,7 @@ pub async fn leaderboard(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Ver comandos pendientes de reporte
 #[poise::command(
     slash_command,
     prefix_command,
@@ -380,6 +381,7 @@ pub fn reports_components(
     ])]
 }
 
+/// Ver historial de reportes
 #[allow(deprecated)]
 #[poise::command(
     slash_command,
@@ -390,10 +392,10 @@ pub fn reports_components(
 )]
 pub async fn reports(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario para ver reportes")] usuario: Option<
+    #[description = "Usuario para ver reportes"] #[description_localized("es-ES", "Usuario para ver reportes")] usuario: Option<
         serenity::Member,
     >,
-    #[description_localized("es-ES", "Días hacia atrás")] dias: Option<i64>,
+    #[description = "Días hacia atrás"] #[description_localized("es-ES", "Días hacia atrás")] dias: Option<i64>,
 ) -> Result<()> {
     if !require_staff(ctx).await? {
         return Ok(());
@@ -448,6 +450,7 @@ pub async fn reports(
     Ok(())
 }
 
+/// Resumen general del staff
 #[poise::command(
     slash_command,
     prefix_command,
@@ -458,7 +461,7 @@ pub async fn reports(
 )]
 pub async fn summary(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Días a revisar")] dias: Option<i64>,
+    #[description = "Días a revisar"] #[description_localized("es-ES", "Días a revisar")] dias: Option<i64>,
 ) -> Result<()> {
     let dias = dias.unwrap_or(7);
     if !(1..=90).contains(&dias) {
@@ -502,6 +505,7 @@ pub async fn summary(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Limpiar estadísticas de un usuario del staff
 #[poise::command(
     slash_command,
     prefix_command,
@@ -512,7 +516,7 @@ pub async fn summary(
 )]
 pub async fn clear_stats(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario del staff")] usuario: serenity::Member,
+    #[description = "Usuario del staff"] #[description_localized("es-ES", "Usuario del staff")] usuario: serenity::Member,
 ) -> Result<()> {
     let target_roles: Vec<u64> = usuario.roles.iter().map(|r| r.get()).collect();
     if !repo::is_staff(&ctx.data().pool, &target_roles).await? {
@@ -627,6 +631,7 @@ async fn config_list(ctx: crate::discord::Context<'_>, key: &str, title: &str) -
     .await
 }
 
+/// Configurar roles del staff
 #[poise::command(
     slash_command,
     prefix_command,
@@ -636,8 +641,8 @@ async fn config_list(ctx: crate::discord::Context<'_>, key: &str, title: &str) -
 )]
 pub async fn config_roles(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Acción: add, remove o list")] accion: String,
-    #[description_localized("es-ES", "Rol del staff")] rol: Option<serenity::Role>,
+    #[description = "Acción: add, remove o list"] #[description_localized("es-ES", "Acción: add, remove o list")] accion: String,
+    #[description = "Rol del staff"] #[description_localized("es-ES", "Rol del staff")] rol: Option<serenity::Role>,
 ) -> Result<()> {
     let accion = accion.to_lowercase();
     if accion == "list" {
@@ -691,6 +696,7 @@ pub async fn config_roles(
     }
 }
 
+/// Configurar canal de reportes del staff
 #[poise::command(
     slash_command,
     prefix_command,
@@ -700,7 +706,7 @@ pub async fn config_roles(
 )]
 pub async fn config_channel(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal de reportes")] canal: serenity::GuildChannel,
+    #[description = "Canal de reportes"] #[description_localized("es-ES", "Canal de reportes")] canal: serenity::GuildChannel,
 ) -> Result<()> {
     repo::set_config_json(&ctx.data().pool, "support_channel", &json!(canal.id.get())).await?;
     let test = responses::embed_colored(
@@ -732,6 +738,7 @@ pub async fn config_channel(
     .await
 }
 
+/// Configurar roles de coordinadores
 #[poise::command(
     slash_command,
     prefix_command,
@@ -741,8 +748,8 @@ pub async fn config_channel(
 )]
 pub async fn config_coordinadores(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Acción: add, remove o list")] accion: String,
-    #[description_localized("es-ES", "Rol de coordinador")] rol: Option<serenity::Role>,
+    #[description = "Acción: add, remove o list"] #[description_localized("es-ES", "Acción: add, remove o list")] accion: String,
+    #[description = "Rol de coordinador"] #[description_localized("es-ES", "Rol de coordinador")] rol: Option<serenity::Role>,
 ) -> Result<()> {
     let accion = accion.to_lowercase();
     if accion == "list" {
@@ -796,6 +803,7 @@ pub async fn config_coordinadores(
     }
 }
 
+/// Configurar canal de logs de reportes
 #[poise::command(
     slash_command,
     prefix_command,
@@ -805,7 +813,7 @@ pub async fn config_coordinadores(
 )]
 pub async fn config_logs(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal de logs")] canal: serenity::GuildChannel,
+    #[description = "Canal de logs"] #[description_localized("es-ES", "Canal de logs")] canal: serenity::GuildChannel,
 ) -> Result<()> {
     repo::set_config_json(&ctx.data().pool, "logs_channel", &json!(canal.id.get())).await?;
     responses::reply_embed(
@@ -818,6 +826,7 @@ pub async fn config_logs(
     .await
 }
 
+/// Configurar canal de moderación (Dyno)
 #[poise::command(
     slash_command,
     prefix_command,
@@ -827,7 +836,7 @@ pub async fn config_logs(
 )]
 pub async fn config_moderation(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Canal de moderación")] canal: serenity::GuildChannel,
+    #[description = "Canal de moderación"] #[description_localized("es-ES", "Canal de moderación")] canal: serenity::GuildChannel,
 ) -> Result<()> {
     repo::set_config_json(
         &ctx.data().pool,
@@ -845,6 +854,7 @@ pub async fn config_moderation(
     .await
 }
 
+/// Configurar categorías de tickets
 #[poise::command(
     slash_command,
     prefix_command,
@@ -854,8 +864,8 @@ pub async fn config_moderation(
 )]
 pub async fn config_tickets(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Acción: add, remove o list")] accion: String,
-    #[description_localized("es-ES", "ID de la categoría")] categoria: Option<String>,
+    #[description = "Acción: add, remove o list"] #[description_localized("es-ES", "Acción: add, remove o list")] accion: String,
+    #[description = "ID de la categoría"] #[description_localized("es-ES", "ID de la categoría")] categoria: Option<String>,
 ) -> Result<()> {
     let accion = accion.to_lowercase();
     if accion == "list" {

@@ -200,6 +200,7 @@ macro_rules! simple_command {
      $category:literal, $title_self:literal, $title_other:literal,
      $desc_self:literal, $desc_other:literal, $color:expr, $footer:literal,
      $require:expr) => {
+        #[doc = $desc]
         #[poise::command(
             slash_command,
             prefix_command,
@@ -210,7 +211,7 @@ macro_rules! simple_command {
         )]
         pub async fn $fn(
             ctx: crate::discord::Context<'_>,
-            #[description_localized("es-ES", "Usuario objetivo")] usuario: Option<serenity::Member>,
+            #[description = "Usuario objetivo"] #[description_localized("es-ES", "Usuario objetivo")] usuario: Option<serenity::Member>,
         ) -> Result<()> {
             simple_action(
                 ctx,
@@ -608,6 +609,7 @@ simple_command!(
     true
 );
 
+/// Bloquea interacciones de un usuario
 #[poise::command(
     slash_command,
     prefix_command,
@@ -617,7 +619,7 @@ simple_command!(
 )]
 pub async fn bloquear(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario a bloquear")] usuario: Option<serenity::Member>,
+    #[description = "Usuario a bloquear"] #[description_localized("es-ES", "Usuario a bloquear")] usuario: Option<serenity::Member>,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -659,6 +661,7 @@ pub async fn bloquear(
     .await
 }
 
+/// Desbloquea interacciones de un usuario
 #[poise::command(
     slash_command,
     prefix_command,
@@ -668,7 +671,7 @@ pub async fn bloquear(
 )]
 pub async fn desbloquear(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario a desbloquear")] usuario: Option<serenity::Member>,
+    #[description = "Usuario a desbloquear"] #[description_localized("es-ES", "Usuario a desbloquear")] usuario: Option<serenity::Member>,
 ) -> Result<()> {
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
@@ -780,6 +783,7 @@ pub fn blocklist_components(
     ])]
 }
 
+/// Muestra tu lista de bloqueos
 #[poise::command(
     slash_command,
     prefix_command,
@@ -808,6 +812,7 @@ pub async fn bloqueados(ctx: crate::discord::Context<'_>) -> Result<()> {
     Ok(())
 }
 
+/// Abraza a alguien con un GIF tierno
 #[poise::command(
     slash_command,
     prefix_command,
@@ -818,7 +823,7 @@ pub async fn bloqueados(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn hug(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "La persona a quien quieres abrazar")] usuario: Option<
+    #[description = "La persona a quien quieres abrazar"] #[description_localized("es-ES", "La persona a quien quieres abrazar")] usuario: Option<
         serenity::Member,
     >,
 ) -> Result<()> {
@@ -859,6 +864,7 @@ pub async fn hug(
     .await
 }
 
+/// Besa a alguien con un GIF romántico
 #[poise::command(
     slash_command,
     prefix_command,
@@ -869,7 +875,7 @@ pub async fn hug(
 )]
 pub async fn kiss(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "La persona a quien quieres besar")] usuario: Option<
+    #[description = "La persona a quien quieres besar"] #[description_localized("es-ES", "La persona a quien quieres besar")] usuario: Option<
         serenity::Member,
     >,
 ) -> Result<()> {

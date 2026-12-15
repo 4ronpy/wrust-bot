@@ -146,6 +146,7 @@ pub fn banner_components(
     vec![serenity::CreateActionRow::Buttons(buttons)]
 }
 
+/// Muestra la latencia del bot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -167,6 +168,7 @@ pub async fn ping(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_embed(ctx, embed).await
 }
 
+/// Muestra el avatar de un usuario
 #[poise::command(
     slash_command,
     prefix_command,
@@ -177,7 +179,7 @@ pub async fn ping(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn avatar(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario del que quieres ver el avatar")] usuario: Option<
+    #[description = "Usuario del que quieres ver el avatar"] #[description_localized("es-ES", "Usuario del que quieres ver el avatar")] usuario: Option<
         serenity::Member,
     >,
 ) -> Result<()> {
@@ -200,6 +202,7 @@ pub async fn avatar(
     Ok(())
 }
 
+/// Muestra el banner de un usuario
 #[poise::command(
     slash_command,
     prefix_command,
@@ -209,7 +212,7 @@ pub async fn avatar(
 )]
 pub async fn banner(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario del que quieres ver el banner")] usuario: Option<
+    #[description = "Usuario del que quieres ver el banner"] #[description_localized("es-ES", "Usuario del que quieres ver el banner")] usuario: Option<
         serenity::Member,
     >,
 ) -> Result<()> {
@@ -254,6 +257,7 @@ pub async fn banner(
     Ok(())
 }
 
+/// Muestra información detallada de un usuario
 #[poise::command(
     slash_command,
     prefix_command,
@@ -263,7 +267,7 @@ pub async fn banner(
 )]
 pub async fn userinfo(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Usuario del que quieres ver la información")] usuario: Option<
+    #[description = "Usuario del que quieres ver la información"] #[description_localized("es-ES", "Usuario del que quieres ver la información")] usuario: Option<
         serenity::Member,
     >,
 ) -> Result<()> {
@@ -320,6 +324,7 @@ pub async fn userinfo(
     responses::reply_embed(ctx, embed).await
 }
 
+/// Muestra información del servidor
 #[poise::command(
     slash_command,
     prefix_command,
@@ -413,6 +418,7 @@ pub async fn serverinfo(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_embed(ctx, embed).await
 }
 
+/// Muestra información y estadísticas del bot
 #[poise::command(
     slash_command,
     prefix_command,
@@ -464,6 +470,7 @@ pub async fn botinfo(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_embed(ctx, embed).await
 }
 
+/// Marca tu estado como AFK con un motivo opcional
 #[poise::command(
     slash_command,
     prefix_command,
@@ -474,7 +481,7 @@ pub async fn botinfo(ctx: crate::discord::Context<'_>) -> Result<()> {
 )]
 pub async fn afk(
     ctx: crate::discord::Context<'_>,
-    #[description_localized("es-ES", "Motivo opcional de tu AFK")]
+    #[description = "Motivo opcional de tu AFK"] #[description_localized("es-ES", "Motivo opcional de tu AFK")]
     #[rest]
     motivo: Option<String>,
 ) -> Result<()> {

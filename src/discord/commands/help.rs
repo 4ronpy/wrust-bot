@@ -305,6 +305,7 @@ fn commands_embed(
     embed
 }
 
+/// Muestra la lista de comandos con menú interactivo
 #[poise::command(
     slash_command,
     prefix_command,
@@ -358,6 +359,7 @@ pub async fn help(ctx: crate::discord::Context<'_>) -> Result<()> {
     Ok(())
 }
 
+/// Muestra el enlace a la política de privacidad
 #[poise::command(
     slash_command,
     prefix_command,
