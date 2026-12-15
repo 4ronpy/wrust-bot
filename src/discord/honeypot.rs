@@ -202,7 +202,6 @@ fn build_log_embed(
     user_id: u64,
     username: &str,
     channel_id: u64,
-    channel_name: &str,
     configured_action: &str,
     action_result: &str,
     content: &str,
@@ -216,26 +215,8 @@ fn build_log_embed(
         "**{}** (`{}`) disparó la honeypot en <#{}>.",
         username, user_id, channel_id
     ))
-    .field(
-        "👤 Usuario",
-        format!("<@{user_id}>\n`{}`", username),
-        true,
-    )
-    .field(
-        "📍 Canal",
-        format!("<#{}>\n#{}", channel_id, channel_name),
-        true,
-    )
-    .field(
-        "⚙️ Acción automática",
-        action_label(configured_action),
-        true,
-    )
-    .field(
-        "📋 Resultado",
-        truncate_chars(action_result, 1000),
-        false,
-    )
+    .field("⚙️ Acción", action_label(configured_action), true)
+    .field("📋 Resultado", truncate_chars(action_result, 500), true)
     .field(
         "🧾 Muestra (últimos 2 mensajes)",
         if content.is_empty() {
@@ -246,15 +227,11 @@ fn build_log_embed(
         false,
     );
     if let Some(filename) = image_filename {
-        embed = embed
-            .field("🖼️ Evidencia", format!("`{filename}`"), true)
-            .image(format!("attachment://{filename}"));
+        embed = embed.image(format!("attachment://{filename}"));
     }
-    embed
-        .field("🆔 Evento", format!("`{event_id}`"), true)
-        .footer(serenity::CreateEmbedFooter::new(
-            "Usa el botón Acciones para elegir la sanción, escribir el motivo y generar el reporte.",
-        ))
+    embed.footer(serenity::CreateEmbedFooter::new(format!(
+        "Honeypot Event ID: {event_id} · Usa Acciones para sancionar y generar el reporte."
+    )))
 }
 
 fn build_report_embed(
@@ -466,7 +443,6 @@ pub async fn handle_honeypot_message(
             message.author.id.get(),
             &message.author.name,
             message.channel_id.get(),
-            &channel_name,
             &config.action,
             &action_result,
             &content,
@@ -1014,12 +990,19 @@ pub async fn handle_honeypot_component(
                 ))
                 .components(vec![serenity::CreateActionRow::SelectMenu(select)])
                 .ephemeral(true);
-            let _ = interaction
+            if let Err(error) = interaction
                 .create_response(
                     &ctx.http,
                     serenity::CreateInteractionResponse::Message(response),
                 )
-                .await;
+                .await
+            {
+                tracing::warn!(
+                    error = %error,
+                    event_id,
+                    "failed to open honeypot actions menu"
+                );
+            }
             Ok(true)
         }
         "sanction_select" => {
@@ -1085,35 +1068,35 @@ pub async fn handle_honeypot_component(
                 .await;
                 return Ok(true);
             }
-            let _ = interaction
-                .create_response(
-                    &ctx.http,
-                    serenity::CreateInteractionResponse::Acknowledge,
-                )
-                .await;
             let reason_button = serenity::CreateButton::new(format!(
                 "honeypot:reason:{event_id}:{selected}"
             ))
             .label("Escribir motivo")
             .emoji(serenity::ReactionType::Unicode("📝".into()))
             .style(serenity::ButtonStyle::Primary);
-            let edit = serenity::EditMessage::new()
+            let response = serenity::CreateInteractionResponseMessage::new()
                 .content(format!(
                     "Sanción seleccionada: **{}**\nPulsa el botón para escribir el motivo y confirmar.",
                     sanction_label(&selected)
                 ))
                 .components(vec![serenity::CreateActionRow::Buttons(vec![
                     reason_button,
-                ])]);
-            let _ = ctx
-                .http
-                .edit_message(
-                    interaction.channel_id,
-                    interaction.message.id,
-                    &edit,
-                    Vec::new(),
+                ])])
+                .ephemeral(true);
+            if let Err(error) = interaction
+                .create_response(
+                    &ctx.http,
+                    serenity::CreateInteractionResponse::UpdateMessage(response),
                 )
-                .await;
+                .await
+            {
+                tracing::warn!(
+                    error = %error,
+                    event_id,
+                    selected = %selected,
+                    "failed to update honeypot sanction selection"
+                );
+            }
             Ok(true)
         }
         "reason" => {
@@ -1161,12 +1144,20 @@ pub async fn handle_honeypot_component(
                 .max_length(500)
                 .required(true),
             )]);
-            let _ = interaction
+            if let Err(error) = interaction
                 .create_response(
                     &ctx.http,
                     serenity::CreateInteractionResponse::Modal(modal),
                 )
-                .await;
+                .await
+            {
+                tracing::warn!(
+                    error = %error,
+                    event_id,
+                    sanction = %sanction,
+                    "failed to open honeypot reason modal"
+                );
+            }
             Ok(true)
         }
         "modal" => Ok(false),
