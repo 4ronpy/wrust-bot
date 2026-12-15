@@ -79,8 +79,11 @@ base64 = "0.22.1"
 rand = "0.8.5"
 
 [profile.release]
-opt-level = 3
-lto = true
+# Faster release builds for deploy cycles. Full LTO + opt-level 3 made the
+# Heroku build take ~9 minutes without meaningful runtime benefit for a bot.
+opt-level = 2
+lto = false
+codegen-units = 16
 
 [profile.dev]
 debug = true

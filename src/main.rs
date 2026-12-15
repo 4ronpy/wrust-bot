@@ -108,9 +108,22 @@ async fn main() -> anyhow::Result<()> {
         .await
         .map_err(BotError::Discord)?;
 
+    // Serenity only learns the application ID when the gateway READY event
+    // arrives, but command registration happens before client.start(). Resolve
+    // it explicitly first; otherwise every command PUT fails with
+    // ApplicationIdMissing and Discord keeps the old/stale command set.
+    let app_info = client
+        .http
+        .get_current_application_info()
+        .await
+        .map_err(BotError::Discord)?;
+    client.http.set_application_id(app_info.id);
+    data.discord_http.set_application_id(app_info.id);
+    tracing::info!(application_id = %app_info.id, "discord application id resolved");
+
     let dev_guild_id = config.dev_guild_id.map(serenity::GuildId::new);
     let http_ref = client.http.clone();
-    if let Err(e) = crate::discord::registration::sync_commands(
+    match crate::discord::registration::sync_commands(
         &http_ref,
         &crate::discord::commands::command_tree(),
         dev_guild_id,
@@ -118,7 +131,12 @@ async fn main() -> anyhow::Result<()> {
     )
     .await
     {
-        tracing::error!(error = %e, "failed to synchronize slash commands");
+        Ok(()) => tracing::info!(
+            guild = ?dev_guild_id,
+            global = config.register_global_commands,
+            "slash commands synchronized"
+        ),
+        Err(e) => tracing::error!(error = %e, "failed to synchronize slash commands"),
     }
 
     if let Some(spotify) = spotify {

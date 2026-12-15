@@ -10,7 +10,11 @@ pub async fn register_guild_commands(
     commands: &[poise::Command<Data, BotError>],
     guild_id: serenity::GuildId,
 ) -> Result<()> {
-    tracing::info!(guild = %guild_id, "registering guild commands");
+    tracing::info!(
+        guild = %guild_id,
+        commands = commands.len(),
+        "registering guild commands"
+    );
 
     poise::builtins::register_in_guild(http, commands, guild_id)
         .await
@@ -25,7 +29,10 @@ pub async fn register_global_commands(
     http: &Arc<serenity::Http>,
     commands: &[poise::Command<Data, BotError>],
 ) -> Result<()> {
-    tracing::warn!("registering global slash commands");
+    tracing::warn!(
+        commands = commands.len(),
+        "registering global slash commands"
+    );
 
     poise::builtins::register_globally(http, commands)
         .await
@@ -71,19 +78,32 @@ pub async fn sync_commands(
         (Some(guild_id), false) => {
             register_guild_commands(http, commands, guild_id).await?;
             tracing::info!("clearing global slash commands (guild-only mode)");
-            clear_global_commands(http).await?;
+            if let Err(error) = clear_global_commands(http).await {
+                tracing::warn!(
+                    error = %error,
+                    "guild commands registered, but stale global commands could not be cleared"
+                );
+            }
         }
         (Some(guild_id), true) => {
             register_global_commands(http, commands).await?;
-            tracing::info!(guild = %guild_id, "clearing guild slash commands to avoid duplicates");
-            clear_guild_commands(http, guild_id).await?;
+            tracing::info!(
+                guild = %guild_id,
+                "clearing guild slash commands to avoid duplicates"
+            );
+            if let Err(error) = clear_guild_commands(http, guild_id).await {
+                tracing::warn!(
+                    error = %error,
+                    "global commands registered, but stale guild commands could not be cleared"
+                );
+            }
         }
         (None, true) => {
             register_global_commands(http, commands).await?;
         }
         (None, false) => {
             tracing::warn!(
-                "no slash command scope configured (set DEV_GUILD_ID or REGISTER_GLOBAL_COMMANDS=true)"
+                "no slash command scope configured (set DEV_GUILD_ID or REGISTER_GLOBAL_COMMANDS=true); slash commands were NOT updated"
             );
         }
     }
