@@ -528,14 +528,7 @@ async fn apply_configured_action(
     match config.action.as_str() {
         ACTION_SOFTBAN => {
             let days = config.delete_days.clamp(0, 7) as u8;
-            send_appeal_dm(
-                ctx,
-                guild_id,
-                user_id,
-                ACTION_SOFTBAN,
-                HONEYPOT_DM_REASON,
-            )
-            .await;
+            send_appeal_dm(ctx, guild_id, user_id, ACTION_SOFTBAN).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, days, &reason)
                 .await?;
@@ -546,7 +539,7 @@ async fn apply_configured_action(
         }
         ACTION_BAN => {
             let days = config.delete_days.clamp(0, 7) as u8;
-            send_appeal_dm(ctx, guild_id, user_id, ACTION_BAN, HONEYPOT_DM_REASON).await;
+            send_appeal_dm(ctx, guild_id, user_id, ACTION_BAN).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, days, &reason)
                 .await?;
@@ -626,16 +619,14 @@ async fn apply_manual_sanction(
             ))
         }
         "kick" => {
-            let dm_reason = format!("{HONEYPOT_DM_REASON}\nDetalle: {reason}");
-            send_appeal_dm(ctx, guild_id, user_id, "kick", &dm_reason).await;
+            send_appeal_dm(ctx, guild_id, user_id, "kick").await;
             guild_id
                 .kick_with_reason(&ctx.http, user_id, &audit_reason)
                 .await?;
             Ok("Kick aplicado correctamente".into())
         }
         ACTION_SOFTBAN => {
-            let dm_reason = format!("{HONEYPOT_DM_REASON}\nDetalle: {reason}");
-            send_appeal_dm(ctx, guild_id, user_id, ACTION_SOFTBAN, &dm_reason).await;
+            send_appeal_dm(ctx, guild_id, user_id, ACTION_SOFTBAN).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, 1, &audit_reason)
                 .await?;
@@ -643,8 +634,7 @@ async fn apply_manual_sanction(
             Ok("Softban aplicado correctamente · mensajes de 1 día eliminados".into())
         }
         ACTION_BAN => {
-            let dm_reason = format!("{HONEYPOT_DM_REASON}\nDetalle: {reason}");
-            send_appeal_dm(ctx, guild_id, user_id, ACTION_BAN, &dm_reason).await;
+            send_appeal_dm(ctx, guild_id, user_id, ACTION_BAN).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, 1, &audit_reason)
                 .await?;
@@ -662,11 +652,10 @@ async fn send_appeal_dm(
     guild_id: serenity::GuildId,
     user_id: serenity::UserId,
     action: &str,
-    reason: &str,
 ) {
     let action_text = match action {
         ACTION_BAN => "baneado",
-        ACTION_SOFTBAN => "expulsado (softban)",
+        ACTION_SOFTBAN => "expulsado mediante softban",
         "kick" => "expulsado",
         _ => return,
     };
@@ -676,11 +665,20 @@ async fn send_appeal_dm(
         .map(|guild| guild.name.clone())
         .unwrap_or_else(|| "el servidor".to_string());
     let content = format!(
-        "Has sido **{action_text}** de **{guild_name}**.\n\n\
-         **Motivo:** {reason}\n\n\
-         Si tu cuenta fue comprometida o crees que fue un error, cuando recuperes \
-         el acceso a tu cuenta puedes **apelar** esta sanción contactando con el \
-         equipo de staff del servidor."
+        "Has sido **{action_text}** del servidor **{guild_name}** por el sistema **Honeypot**.\n\n\
+         **¿Qué es Honeypot?**\n\
+         Es un sistema automático anti-spam que protege el servidor: detecta mensajes \
+         no autorizados o actividad sospechosa en canales trampa y aplica sanciones \
+         automáticas.\n\n\
+         **Motivo:** {HONEYPOT_DM_REASON}\n\n\
+         Si tu cuenta fue comprometida o crees que fue un error, cuando recuperes el \
+         acceso a tu cuenta puedes **apelar** esta sanción contactando con el equipo \
+         de staff del servidor.\n\n\
+         **Recomendaciones de seguridad:**\n\
+         • Cambia tu contraseña y cierra sesión en todos los dispositivos.\n\
+         • Activa la verificación en dos pasos (2FA).\n\
+         • Revisa aplicaciones autorizadas/conexiones y elimina las que no reconozcas.\n\
+         • No compartas códigos, tokens ni enlaces sospechosos."
     );
     match user_id.create_dm_channel(&ctx.http).await {
         Ok(dm) => {
