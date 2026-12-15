@@ -31,8 +31,8 @@ mod command_tree_tests {
         );
         assert_eq!(
             count_nodes(&tree),
-            122,
-            "104 previous nodes + 11 honeypot nodes + 7 logging nodes"
+            123,
+            "104 previous nodes + 12 honeypot nodes + 7 logging nodes"
         );
 
         let names: HashSet<&str> = tree.iter().map(|c| c.name.as_ref()).collect();
@@ -192,8 +192,8 @@ mod command_tree_tests {
             .expect("honeypot group");
         assert_eq!(
             honeypot.subcommands.len(),
-            6,
-            "create, edit, list, info, delete, delete_all"
+            7,
+            "create, edit, list, info, delete, delete_all, appeal"
         );
         let edit_group = honeypot
             .subcommands

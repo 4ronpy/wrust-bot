@@ -227,6 +227,7 @@ pub fn help_embed_page(
                 ("ℹ️ info", "Muestra la configuración de una honeypot", "/honeypot info <canal>"),
                 ("🗑️ delete", "Elimina una honeypot", "/honeypot delete <canal>"),
                 ("🧹 delete_all", "Elimina todas las honeypots", "/honeypot delete_all"),
+                ("🔗 appeal", "Configura el enlace de apelación", "/honeypot appeal <url>"),
                 ("📝 logging set", "Configura canal o rol de logs", "/logging set channel|role"),
                 ("🚫 logging remove", "Quita canal o rol de logs", "/logging remove channel|role"),
             ],

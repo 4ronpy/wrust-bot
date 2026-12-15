@@ -440,6 +440,7 @@ pub async fn handle_honeypot_message(
 
     let action_result = match apply_configured_action(
         ctx,
+        &data.pool,
         guild_id,
         message.author.id,
         message.channel_id,
@@ -519,6 +520,7 @@ pub async fn handle_honeypot_message(
 
 async fn apply_configured_action(
     ctx: &serenity::Context,
+    pool: &crate::persistence::pool::DbPool,
     guild_id: serenity::GuildId,
     user_id: serenity::UserId,
     trigger_channel: serenity::ChannelId,
@@ -528,7 +530,7 @@ async fn apply_configured_action(
     match config.action.as_str() {
         ACTION_SOFTBAN => {
             let days = config.delete_days.clamp(0, 7) as u8;
-            send_appeal_dm(ctx, guild_id, user_id, ACTION_SOFTBAN).await;
+            send_appeal_dm(ctx, pool, guild_id, user_id, ACTION_SOFTBAN).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, days, &reason)
                 .await?;
@@ -539,7 +541,7 @@ async fn apply_configured_action(
         }
         ACTION_BAN => {
             let days = config.delete_days.clamp(0, 7) as u8;
-            send_appeal_dm(ctx, guild_id, user_id, ACTION_BAN).await;
+            send_appeal_dm(ctx, pool, guild_id, user_id, ACTION_BAN).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, days, &reason)
                 .await?;
@@ -548,6 +550,7 @@ async fn apply_configured_action(
             ))
         }
         ACTION_TIMEOUT => {
+            send_appeal_dm(ctx, pool, guild_id, user_id, ACTION_TIMEOUT).await;
             let hours = config.timeout_hours.clamp(1, 672);
             let until = serenity::Timestamp::from_unix_timestamp(
                 Utc::now().timestamp() + i64::from(hours) * 3600,
@@ -589,6 +592,7 @@ async fn apply_configured_action(
 
 async fn apply_manual_sanction(
     ctx: &serenity::Context,
+    pool: &crate::persistence::pool::DbPool,
     guild_id: serenity::GuildId,
     user_id: serenity::UserId,
     trigger_channel: serenity::ChannelId,
@@ -598,6 +602,7 @@ async fn apply_manual_sanction(
     let audit_reason = truncate_chars(&format!("Honeypot: {reason}"), 450);
     match sanction {
         "timeout" => {
+            send_appeal_dm(ctx, pool, guild_id, user_id, ACTION_TIMEOUT).await;
             let until = serenity::Timestamp::from_unix_timestamp(
                 Utc::now().timestamp() + 24 * 3600,
             )
@@ -619,14 +624,14 @@ async fn apply_manual_sanction(
             ))
         }
         "kick" => {
-            send_appeal_dm(ctx, guild_id, user_id, "kick").await;
+            send_appeal_dm(ctx, pool, guild_id, user_id, "kick").await;
             guild_id
                 .kick_with_reason(&ctx.http, user_id, &audit_reason)
                 .await?;
             Ok("Kick aplicado correctamente".into())
         }
         ACTION_SOFTBAN => {
-            send_appeal_dm(ctx, guild_id, user_id, ACTION_SOFTBAN).await;
+            send_appeal_dm(ctx, pool, guild_id, user_id, ACTION_SOFTBAN).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, 1, &audit_reason)
                 .await?;
@@ -634,7 +639,7 @@ async fn apply_manual_sanction(
             Ok("Softban aplicado correctamente · mensajes de 1 día eliminados".into())
         }
         ACTION_BAN => {
-            send_appeal_dm(ctx, guild_id, user_id, ACTION_BAN).await;
+            send_appeal_dm(ctx, pool, guild_id, user_id, ACTION_BAN).await;
             guild_id
                 .ban_with_reason(&ctx.http, user_id, 1, &audit_reason)
                 .await?;
@@ -649,6 +654,7 @@ async fn apply_manual_sanction(
 
 async fn send_appeal_dm(
     ctx: &serenity::Context,
+    pool: &crate::persistence::pool::DbPool,
     guild_id: serenity::GuildId,
     user_id: serenity::UserId,
     action: &str,
@@ -657,13 +663,40 @@ async fn send_appeal_dm(
         ACTION_BAN => "baneado",
         ACTION_SOFTBAN => "expulsado mediante softban",
         "kick" => "expulsado",
+        ACTION_TIMEOUT => "silenciado temporalmente (timeout)",
         _ => return,
     };
+    let is_timeout = action == ACTION_TIMEOUT;
     let guild_name = ctx
         .cache
         .guild(guild_id)
         .map(|guild| guild.name.clone())
         .unwrap_or_else(|| "el servidor".to_string());
+    let appeal_url = staff_repo::get_config_json(pool, "honeypot_appeal_url")
+        .await
+        .ok()
+        .flatten()
+        .and_then(|value| value.as_str().map(str::trim).map(str::to_string))
+        .filter(|url| !url.is_empty());
+    let appeal_action = if is_timeout {
+        "apelar el muteo/timeout"
+    } else {
+        "apelar esta sanción"
+    };
+    let appeal_line = match &appeal_url {
+        Some(url) => format!(
+            "Puedes **{appeal_action}** mediante el siguiente enlace: {url}"
+        ),
+        None => format!(
+            "Puedes **{appeal_action}** contactando con el equipo de staff del servidor."
+        ),
+    };
+    let review_note = if is_timeout {
+        "**Estado de revisión:** este silenciamiento (timeout) es una medida temporal; \
+         tu cuenta **no ha sido baneada permanentemente** del servidor.\n\n"
+    } else {
+        ""
+    };
     let content = format!(
         "Has sido **{action_text}** del servidor **{guild_name}** por el sistema **Honeypot**.\n\n\
          **¿Qué es Honeypot?**\n\
@@ -671,9 +704,9 @@ async fn send_appeal_dm(
          no autorizados o actividad sospechosa en canales trampa y aplica sanciones \
          automáticas.\n\n\
          **Motivo:** {HONEYPOT_DM_REASON}\n\n\
-         Si tu cuenta fue comprometida o crees que fue un error, cuando recuperes el \
-         acceso a tu cuenta puedes **apelar** esta sanción contactando con el equipo \
-         de staff del servidor.\n\n\
+         {review_note}{appeal_line}\n\n\
+         Si tu cuenta fue comprometida o crees que fue un error, revisa las siguientes \
+         recomendaciones de seguridad:\n\n\
          **Recomendaciones de seguridad:**\n\
          • Cambia tu contraseña y cierra sesión en todos los dispositivos.\n\
          • Activa la verificación en dos pasos (2FA).\n\
@@ -1290,6 +1323,7 @@ pub async fn handle_honeypot_modal(
     let trigger_channel = serenity::ChannelId::new(event.channel_id as u64);
     let sanction_result = match apply_manual_sanction(
         ctx,
+        &data.pool,
         guild_id,
         target_id,
         trigger_channel,

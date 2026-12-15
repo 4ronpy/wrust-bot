@@ -172,7 +172,15 @@ async fn validate_role(
 #[poise::command(
     slash_command,
     prefix_command,
-    subcommands("create", "edit", "list", "info", "delete", "delete_all"),
+    subcommands(
+        "create",
+        "edit",
+        "list",
+        "info",
+        "delete",
+        "delete_all",
+        "appeal"
+    ),
     category = "Honeypot",
     description_localized("es-ES", "Sistema de canales honeypot anti-spam")
 )]
@@ -187,6 +195,7 @@ pub async fn honeypot(ctx: crate::discord::Context<'_>) -> Result<()> {
              `/honeypot info <canal>` - Ver configuración\n\
              `/honeypot delete <canal>` - Eliminar una honeypot\n\
              `/honeypot delete_all` - Eliminar todas\n\
+             `/honeypot appeal <url>` - Configurar enlace de apelación\n\
              `/logging set channel|role` - Configurar log de honeypot\n\
              `/logging remove channel|role` - Quitar log de honeypot",
             false,
@@ -585,6 +594,68 @@ pub async fn delete_all(ctx: crate::discord::Context<'_>) -> Result<()> {
         responses::success_embed(
             "Honeypots eliminadas",
             format!("Se eliminaron **{removed}** honeypot(s) del servidor."),
+        ),
+    )
+    .await
+}
+
+/// Configura el enlace de apelación incluido en los DMs de sanción
+#[poise::command(
+    slash_command,
+    prefix_command,
+    required_permissions = "MANAGE_GUILD",
+    category = "Honeypot",
+    description_localized("es-ES", "Configura el enlace de apelación de sanciones")
+)]
+pub async fn appeal(
+    ctx: crate::discord::Context<'_>,
+    #[description = "URL de apelación (o 'off' para quitarlo)"]
+    #[description_localized("es-ES", "URL de apelación (o 'off' para quitarlo)")]
+    #[rest]
+    url: Option<String>,
+) -> Result<()> {
+    let current = staff_repo::get_config_json(&ctx.data().pool, "honeypot_appeal_url")
+        .await?
+        .and_then(|value| value.as_str().map(str::trim).map(str::to_string))
+        .filter(|value| !value.is_empty());
+    let Some(url) = url else {
+        let message = match current {
+            Some(url) => format!(
+                "Enlace de apelación actual: {url}\nUsa `/honeypot appeal <url>` para cambiarlo o `/honeypot appeal off` para quitarlo."
+            ),
+            None => "No hay enlace de apelación configurado. Usa `/honeypot appeal <url>` para configurarlo."
+                .to_string(),
+        };
+        return responses::reply_ephemeral(ctx, message).await;
+    };
+    let trimmed = url.trim();
+    if matches!(
+        trimmed.to_ascii_lowercase().as_str(),
+        "off" | "none" | "ninguno" | "quitar" | "delete"
+    ) {
+        staff_repo::set_config_json(&ctx.data().pool, "honeypot_appeal_url", &json!(null)).await?;
+        return responses::reply_embed(
+            ctx,
+            responses::success_embed(
+                "Enlace de apelación removido",
+                "Los DMs de sanción indicarán que se apele contactando con el staff.",
+            ),
+        )
+        .await;
+    }
+    if crate::shared::validation::validate_public_url(trimmed).is_err() {
+        return responses::reply_ephemeral(
+            ctx,
+            "❌ Enlace inválido. Debe ser una URL http(s) pública válida.",
+        )
+        .await;
+    }
+    staff_repo::set_config_json(&ctx.data().pool, "honeypot_appeal_url", &json!(trimmed)).await?;
+    responses::reply_embed(
+        ctx,
+        responses::success_embed(
+            "Enlace de apelación configurado",
+            format!("Las sanciones de Honeypot incluirán este enlace de apelación: {trimmed}"),
         ),
     )
     .await
