@@ -144,7 +144,7 @@ pub async fn metrics(
         responses::PRIMARY_COLOR,
     )
     .description(format!("Estadísticas de los últimos **{dias}** días"))
-    .thumbnail(usuario.user.default_avatar_url())
+    .thumbnail(usuario.user.face())
     .field(
         "💬 Actividad General",
         format!(

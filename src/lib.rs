@@ -26,13 +26,13 @@ mod command_tree_tests {
         let tree = crate::discord::commands::command_tree();
         assert_eq!(
             tree.len(),
-            73,
-            "71 individual commands + spotify/staff groups"
+            75,
+            "71 individual commands + spotify/staff groups + honeypot/logging groups"
         );
         assert_eq!(
             count_nodes(&tree),
-            104,
-            "71 + 2 groups + 1 nested group + 30 leaves"
+            122,
+            "104 previous nodes + 11 honeypot nodes + 7 logging nodes"
         );
 
         let names: HashSet<&str> = tree.iter().map(|c| c.name.as_ref()).collect();
@@ -111,6 +111,8 @@ mod command_tree_tests {
             "sp",
             "staff",
             "spotify",
+            "honeypot",
+            "logging",
         ]
         .into_iter()
         .collect();
@@ -184,6 +186,58 @@ mod command_tree_tests {
             .iter()
             .find(|c| c.name == "staff")
             .expect("staff group");
+        let honeypot = tree
+            .iter()
+            .find(|c| c.name == "honeypot")
+            .expect("honeypot group");
+        assert_eq!(
+            honeypot.subcommands.len(),
+            6,
+            "create, edit, list, info, delete, delete_all"
+        );
+        let edit_group = honeypot
+            .subcommands
+            .iter()
+            .find(|c| c.name == "edit")
+            .expect("honeypot edit group");
+        let edit_names: HashSet<&str> = edit_group
+            .subcommands
+            .iter()
+            .map(|c| c.name.as_ref())
+            .collect();
+        assert_eq!(
+            edit_names,
+            HashSet::from(["ban", "softban", "timeout", "role"])
+        );
+
+        let logging = tree
+            .iter()
+            .find(|c| c.name == "logging")
+            .expect("logging group");
+        assert_eq!(logging.subcommands.len(), 2, "set and remove groups");
+        let set_group = logging
+            .subcommands
+            .iter()
+            .find(|c| c.name == "set")
+            .expect("logging set group");
+        let set_names: HashSet<&str> = set_group
+            .subcommands
+            .iter()
+            .map(|c| c.name.as_ref())
+            .collect();
+        assert_eq!(set_names, HashSet::from(["channel", "role"]));
+        let remove_group = logging
+            .subcommands
+            .iter()
+            .find(|c| c.name == "remove")
+            .expect("logging remove group");
+        let remove_names: HashSet<&str> = remove_group
+            .subcommands
+            .iter()
+            .map(|c| c.name.as_ref())
+            .collect();
+        assert_eq!(remove_names, HashSet::from(["channel", "role"]));
+
         assert_eq!(staff.subcommands.len(), 12, "12 staff subcommands");
         let staff_names: HashSet<&str> =
             staff.subcommands.iter().map(|c| c.name.as_ref()).collect();

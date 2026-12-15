@@ -102,7 +102,7 @@ pub async fn send_welcome(ctx: &serenity::Context, member: &serenity::Member) {
             member.mention(),
             guild_name
         ))
-        .thumbnail(member.user.default_avatar_url())
+        .thumbnail(member.user.face())
         .field("📊 Miembro número", format!("#{member_count}"), true)
         .field(
             "📅 Cuenta creada",
@@ -144,8 +144,8 @@ pub async fn send_goodbye(
         .description(format!("**{}** ha abandonado el servidor", user.name))
         .thumbnail(
             member
-                .map(|m| m.user.default_avatar_url())
-                .unwrap_or_else(|| user.default_avatar_url()),
+                .map(|m| m.user.face())
+                .unwrap_or_else(|| user.face()),
         )
         .field("📊 Miembros restantes", member_count.to_string(), true);
     let _ = channel_id
@@ -180,7 +180,7 @@ async fn poise_event_handler_inner(
                         "**{}** ha sido baneado del servidor",
                         banned_user.name
                     ))
-                    .thumbnail(banned_user.default_avatar_url())
+                    .thumbnail(banned_user.face())
                     .field(
                         "👤 Usuario",
                         format!("{}\n{}", banned_user.mention(), banned_user.name),
@@ -236,6 +236,10 @@ async fn handle_message(
         return Ok(());
     }
 
+    if crate::discord::honeypot::handle_honeypot_message(ctx, data, message).await? {
+        return Ok(());
+    }
+
     // AFK: remove status on any message and notify when an AFK user is mentioned.
     let afk_entry = {
         data.afk
@@ -253,7 +257,7 @@ async fn handle_message(
                         "He quitado tu estado AFK. Estuviste AFK: **{}**",
                         elapsed_text(entry.since)
                     ))
-                    .thumbnail(message.author.default_avatar_url());
+                    .thumbnail(message.author.face());
             if let Ok(sent) = message
                 .channel_id
                 .send_message(ctx, serenity::CreateMessage::new().embed(embed))
@@ -280,7 +284,7 @@ async fn handle_message(
                     entry.reason,
                     elapsed_text(entry.since)
                 ))
-                .thumbnail(user.default_avatar_url());
+                .thumbnail(user.face());
             if let Ok(sent) = message
                 .channel_id
                 .send_message(ctx, serenity::CreateMessage::new().embed(embed))
@@ -612,6 +616,11 @@ async fn handle_component(
     interaction: &serenity::ComponentInteraction,
 ) -> Result<()> {
     let custom_id = interaction.data.custom_id.as_str();
+    if crate::discord::honeypot::handle_honeypot_component(ctx, data, interaction, custom_id)
+        .await?
+    {
+        return Ok(());
+    }
     if let Some(requester) = custom_id.strip_prefix("help:category:") {
         let category = match &interaction.data.kind {
             serenity::ComponentInteractionDataKind::StringSelect { values } => {
@@ -1270,6 +1279,9 @@ async fn handle_modal(
     interaction: &serenity::ModalInteraction,
 ) -> Result<()> {
     let custom_id = interaction.data.custom_id.clone();
+    if crate::discord::honeypot::handle_honeypot_modal(ctx, data, interaction, &custom_id).await? {
+        return Ok(());
+    }
     if let Some(command_id) = custom_id.strip_prefix("report:modal:") {
         let command_id: i32 = command_id.parse().unwrap_or(0);
         let draft = data.report_drafts.lock().unwrap().get(&command_id).cloned();

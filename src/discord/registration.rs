@@ -34,6 +34,62 @@ pub async fn register_global_commands(
     Ok(())
 }
 
+/// Remove every command registered in a guild scope.
+pub async fn clear_guild_commands(
+    http: &Arc<serenity::Http>,
+    guild_id: serenity::GuildId,
+) -> Result<()> {
+    let empty: &[poise::Command<Data, BotError>] = &[];
+    poise::builtins::register_in_guild(http, empty, guild_id)
+        .await
+        .map_err(BotError::Discord)?;
+    Ok(())
+}
+
+/// Remove every globally registered command.
+pub async fn clear_global_commands(http: &Arc<serenity::Http>) -> Result<()> {
+    let empty: &[poise::Command<Data, BotError>] = &[];
+    poise::builtins::register_globally(http, empty)
+        .await
+        .map_err(BotError::Discord)?;
+    Ok(())
+}
+
+/// Synchronise slash commands in exactly one scope.
+///
+/// Discord keeps global and guild command registrations independently. If a
+/// bot changes scope (or registers in both at once), old entries survive and
+/// the same command can appear twice in the client. This function registers
+/// the active scope and clears the other one so stale commands cannot linger.
+pub async fn sync_commands(
+    http: &Arc<serenity::Http>,
+    commands: &[poise::Command<Data, BotError>],
+    dev_guild_id: Option<serenity::GuildId>,
+    register_global: bool,
+) -> Result<()> {
+    match (dev_guild_id, register_global) {
+        (Some(guild_id), false) => {
+            register_guild_commands(http, commands, guild_id).await?;
+            tracing::info!("clearing global slash commands (guild-only mode)");
+            clear_global_commands(http).await?;
+        }
+        (Some(guild_id), true) => {
+            register_global_commands(http, commands).await?;
+            tracing::info!(guild = %guild_id, "clearing guild slash commands to avoid duplicates");
+            clear_guild_commands(http, guild_id).await?;
+        }
+        (None, true) => {
+            register_global_commands(http, commands).await?;
+        }
+        (None, false) => {
+            tracing::warn!(
+                "no slash command scope configured (set DEV_GUILD_ID or REGISTER_GLOBAL_COMMANDS=true)"
+            );
+        }
+    }
+    Ok(())
+}
+
 /// Build a serialisable snapshot of the command tree for review before any
 /// remote sync.
 pub fn command_snapshot(commands: &[poise::Command<Data, BotError>]) -> serde_json::Value {

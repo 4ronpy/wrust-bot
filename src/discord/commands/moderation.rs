@@ -277,7 +277,7 @@ pub async fn adwarn(
             "**{}** está cerca de ser baneado",
             usuario.user.name
         ))
-        .thumbnail(usuario.user.default_avatar_url())
+        .thumbnail(usuario.user.face())
         .field("⚠️ Razón", razon, false)
         .field(
             "📜 Recordatorio",

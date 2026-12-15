@@ -108,31 +108,17 @@ async fn main() -> anyhow::Result<()> {
         .await
         .map_err(BotError::Discord)?;
 
-    if let Some(guild_id) = config.dev_guild_id {
-        let guild_id = serenity::GuildId::new(guild_id);
-        let http_ref = client.http.clone();
-        if let Err(e) = crate::discord::registration::register_guild_commands(
-            &http_ref,
-            &crate::discord::commands::command_tree(),
-            guild_id,
-        )
-        .await
-        {
-            tracing::error!(error = %e, guild = %guild_id, "failed to register guild commands");
-        }
-    }
-    if config.register_global_commands {
-        let http_ref = client.http.clone();
-        if let Err(e) = crate::discord::registration::register_global_commands(
-            &http_ref,
-            &crate::discord::commands::command_tree(),
-        )
-        .await
-        {
-            tracing::error!(error = %e, "failed to register global commands");
-        }
-    } else {
-        tracing::info!("global slash command sync not requested");
+    let dev_guild_id = config.dev_guild_id.map(serenity::GuildId::new);
+    let http_ref = client.http.clone();
+    if let Err(e) = crate::discord::registration::sync_commands(
+        &http_ref,
+        &crate::discord::commands::command_tree(),
+        dev_guild_id,
+        config.register_global_commands,
+    )
+    .await
+    {
+        tracing::error!(error = %e, "failed to synchronize slash commands");
     }
 
     if let Some(spotify) = spotify {

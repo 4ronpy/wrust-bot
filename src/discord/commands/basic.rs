@@ -233,7 +233,7 @@ pub async fn banner(
                 .unwrap_or(responses::PRIMARY_COLOR),
         )
         .description("❌ Este servidor no tiene banner y el usuario tampoco.")
-        .thumbnail(member.user.default_avatar_url());
+        .thumbnail(member.user.face());
         return responses::reply_embed(ctx, embed).await;
     }
 
@@ -295,7 +295,7 @@ pub async fn userinfo(
             .unwrap_or(responses::PRIMARY_COLOR),
     )
     .description(format!("**{}**", member.display_name()))
-    .thumbnail(member.user.default_avatar_url())
+    .thumbnail(member.user.face())
     .field("👤 Nombre", member.user.name.clone(), true)
     .field("🔢 ID", format!("`{}`", member.user.id), true)
     .field("🤖 Bot", if member.user.bot { "Sí" } else { "No" }, true)
