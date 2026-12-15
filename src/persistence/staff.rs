@@ -128,7 +128,7 @@ pub async fn add_activity(
         .await?;
 
     let existing: Option<i32> = sqlx::query_scalar(
-        "SELECT id FROM bot2.staff_metrics WHERE user_id=$1 AND date=$2 ORDER BY id LIMIT 1",
+        "SELECT id FROM public.staff_metrics WHERE user_id=$1 AND date=$2 ORDER BY id LIMIT 1",
     )
     .bind(user_id)
     .bind(today)
@@ -138,7 +138,7 @@ pub async fn add_activity(
     let field_name = field.as_str();
     if let Some(id) = existing {
         let sql = format!(
-            "UPDATE bot2.staff_metrics SET {field_name} = COALESCE({field_name},0) + $1, username=$2, updated_at=CURRENT_TIMESTAMP WHERE id=$3"
+            "UPDATE public.staff_metrics SET {field_name} = COALESCE({field_name},0) + $1, username=$2, updated_at=CURRENT_TIMESTAMP WHERE id=$3"
         );
         sqlx::query(sqlx::AssertSqlSafe(sql))
             .bind(count)
@@ -148,7 +148,7 @@ pub async fn add_activity(
             .await?;
     } else {
         let sql = format!(
-            "INSERT INTO bot2.staff_metrics (user_id, username, date, {field_name}) VALUES ($1,$2,$3,$4)"
+            "INSERT INTO public.staff_metrics (user_id, username, date, {field_name}) VALUES ($1,$2,$3,$4)"
         );
         sqlx::query(sqlx::AssertSqlSafe(sql))
             .bind(user_id)
@@ -199,7 +199,7 @@ pub async fn log_dyno_command(
 ) -> Result<i32> {
     let kind = command_type(command);
     let id: i32 = sqlx::query_scalar(
-        "INSERT INTO bot2.dyno_commands \
+        "INSERT INTO public.dyno_commands \
          (user_id, username, command, command_type, channel_id, channel_name, message_id, target_user, reason) \
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",
     )
@@ -227,7 +227,7 @@ pub async fn unreported_commands(
 ) -> Result<Vec<DynoCommand>> {
     let rows = sqlx::query(
         "SELECT id, command, command_type, channel_name, target_user, reason, timestamp \
-         FROM bot2.dyno_commands WHERE user_id=$1 AND reported=FALSE ORDER BY timestamp DESC LIMIT $2",
+         FROM public.dyno_commands WHERE user_id=$1 AND reported=FALSE ORDER BY timestamp DESC LIMIT $2",
     )
     .bind(user_id)
     .bind(limit)
@@ -264,7 +264,7 @@ pub async fn detailed_metrics(pool: &DbPool, user_id: i64, days: i64) -> Result<
            COALESCE(SUM(tickets_participated),0) AS total_tickets_participated, \
            COALESCE(SUM(reports_made),0) AS total_reports, \
            COUNT(DISTINCT date) AS active_days \
-         FROM bot2.staff_metrics WHERE user_id=$1 AND date >= $2",
+         FROM public.staff_metrics WHERE user_id=$1 AND date >= $2",
     )
     .bind(user_id)
     .bind(start)
@@ -308,7 +308,7 @@ pub async fn leaderboard(
     };
     let start = Utc::now().date_naive() - chrono::Duration::days(days.max(1));
     let sql = format!(
-        "SELECT username, COALESCE(SUM({field}),0) AS total FROM bot2.staff_metrics \
+        "SELECT username, COALESCE(SUM({field}),0) AS total FROM public.staff_metrics \
          WHERE date >= $1 GROUP BY user_id, username ORDER BY total DESC LIMIT $2"
     );
     let rows = sqlx::query(sqlx::AssertSqlSafe(sql))
@@ -343,7 +343,7 @@ pub async fn create_report(
 ) -> Result<i32> {
     let mut tx = pool.as_ref().begin().await?;
     let report_id: i32 = sqlx::query_scalar(
-        "INSERT INTO bot2.staff_reports \
+        "INSERT INTO public.staff_reports \
          (user_id, username, command_id, report_type, target_user, reason, evidence_url, report_message_id, report_channel_id) \
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",
     )
@@ -360,7 +360,7 @@ pub async fn create_report(
     .await?;
 
     sqlx::query(
-        "UPDATE bot2.dyno_commands SET reported=TRUE, report_message_id=$1, report_channel_id=$2 WHERE id=$3",
+        "UPDATE public.dyno_commands SET reported=TRUE, report_message_id=$1, report_channel_id=$2 WHERE id=$3",
     )
     .bind(report_message_id)
     .bind(report_channel_id)
@@ -378,7 +378,7 @@ pub async fn staff_reports(pool: &DbPool, user_id: i64, days: i64) -> Result<Vec
     let rows = sqlx::query(
         "SELECT r.id, d.command, d.command_type, d.channel_name, r.target_user, r.reason, \
                 r.evidence_url, r.report_message_id, r.report_channel_id, r.created_at, d.timestamp AS command_timestamp \
-         FROM bot2.staff_reports r JOIN bot2.dyno_commands d ON r.command_id = d.id \
+         FROM public.staff_reports r JOIN public.dyno_commands d ON r.command_id = d.id \
          WHERE r.user_id=$1 AND r.created_at >= $2 ORDER BY r.created_at DESC",
     )
     .bind(user_id)
@@ -406,19 +406,19 @@ pub async fn staff_reports(pool: &DbPool, user_id: i64, days: i64) -> Result<Vec
 
 pub async fn clear_stats(pool: &DbPool, user_id: i64) -> Result<()> {
     let mut tx = pool.as_ref().begin().await?;
-    sqlx::query("DELETE FROM bot2.staff_metrics WHERE user_id=$1")
+    sqlx::query("DELETE FROM public.staff_metrics WHERE user_id=$1")
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    sqlx::query("DELETE FROM bot2.dyno_commands WHERE user_id=$1")
+    sqlx::query("DELETE FROM public.dyno_commands WHERE user_id=$1")
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    sqlx::query("DELETE FROM bot2.staff_reports WHERE user_id=$1")
+    sqlx::query("DELETE FROM public.staff_reports WHERE user_id=$1")
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
-    sqlx::query("DELETE FROM bot2.report_logs WHERE staff_id=$1")
+    sqlx::query("DELETE FROM public.report_logs WHERE staff_id=$1")
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
@@ -436,7 +436,7 @@ pub async fn create_ticket(
     category: Option<&str>,
 ) -> Result<()> {
     sqlx::query(
-        "INSERT INTO bot2.tickets (ticket_id, channel_id, channel_name, creator_id, creator_name, category) \
+        "INSERT INTO public.tickets (ticket_id, channel_id, channel_name, creator_id, creator_name, category) \
          VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (ticket_id) DO NOTHING",
     )
     .bind(ticket_id)
@@ -454,7 +454,7 @@ pub async fn ticket_info(pool: &DbPool, channel_id: i64) -> Result<Option<Ticket
     let row = sqlx::query(
         "SELECT ticket_id, channel_name, creator_id, creator_name, category, \
                 first_responder_id, first_responder_name, participants, status, created_at, closed_at \
-         FROM bot2.tickets WHERE channel_id=$1 ORDER BY id DESC LIMIT 1",
+         FROM public.tickets WHERE channel_id=$1 ORDER BY id DESC LIMIT 1",
     )
     .bind(channel_id)
     .fetch_optional(pool.as_ref())
@@ -489,7 +489,7 @@ pub async fn update_ticket_responder(
     responder_name: &str,
 ) -> Result<bool> {
     let result = sqlx::query(
-        "UPDATE bot2.tickets SET first_responder_id=$1, first_responder_name=$2 \
+        "UPDATE public.tickets SET first_responder_id=$1, first_responder_name=$2 \
          WHERE channel_id=$3 AND first_responder_id IS NULL",
     )
     .bind(responder_id)
@@ -519,7 +519,7 @@ pub async fn add_ticket_participant(
 ) -> Result<bool> {
     let mut tx = pool.as_ref().begin().await?;
     let row = sqlx::query(
-        "SELECT participants FROM bot2.tickets WHERE channel_id=$1 ORDER BY id DESC LIMIT 1 FOR UPDATE",
+        "SELECT participants FROM public.tickets WHERE channel_id=$1 ORDER BY id DESC LIMIT 1 FOR UPDATE",
     )
     .bind(channel_id)
     .fetch_optional(&mut *tx)
@@ -537,7 +537,7 @@ pub async fn add_ticket_participant(
     if is_new {
         participants.push(participant_id);
         let json = serde_json::to_string(&participants).unwrap_or_else(|_| "[]".into());
-        sqlx::query("UPDATE bot2.tickets SET participants=$1 WHERE channel_id=$2")
+        sqlx::query("UPDATE public.tickets SET participants=$1 WHERE channel_id=$2")
             .bind(json)
             .bind(channel_id)
             .execute(&mut *tx)
@@ -565,7 +565,7 @@ pub async fn log_ticket_activity(
     description: &str,
 ) -> Result<()> {
     sqlx::query(
-        "INSERT INTO bot2.ticket_activity_logs (ticket_id, staff_id, staff_name, activity_type, description, timestamp) \
+        "INSERT INTO public.ticket_activity_logs (ticket_id, staff_id, staff_name, activity_type, description, timestamp) \
          VALUES ($1,$2,$3,$4,$5,$6)",
     )
     .bind(ticket_id as i32)
@@ -580,7 +580,7 @@ pub async fn log_ticket_activity(
 }
 
 pub async fn get_config_json(pool: &DbPool, key: &str) -> Result<Option<Value>> {
-    let raw = sqlx::query_scalar::<_, String>("SELECT value FROM bot2.staff_config WHERE key=$1")
+    let raw = sqlx::query_scalar::<_, String>("SELECT value FROM public.staff_config WHERE key=$1")
         .bind(key)
         .fetch_optional(pool.as_ref())
         .await?;
@@ -590,7 +590,7 @@ pub async fn get_config_json(pool: &DbPool, key: &str) -> Result<Option<Value>> 
 pub async fn set_config_json(pool: &DbPool, key: &str, value: &Value) -> Result<()> {
     let raw = serde_json::to_string(value).unwrap_or_else(|_| "null".into());
     sqlx::query(
-        "INSERT INTO bot2.staff_config (key, value, updated_at) VALUES ($1,$2,CURRENT_TIMESTAMP) \
+        "INSERT INTO public.staff_config (key, value, updated_at) VALUES ($1,$2,CURRENT_TIMESTAMP) \
          ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=CURRENT_TIMESTAMP",
     )
     .bind(key)

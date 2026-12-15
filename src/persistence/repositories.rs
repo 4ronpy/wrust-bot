@@ -10,7 +10,7 @@ impl ChannelConfigRepository {
     pub async fn get(pool: &DbPool, channel_id: i64) -> Result<Option<ChannelConfig>> {
         let row = sqlx::query_as::<_, ChannelConfigRow>(
             "SELECT channel_id, enabled, limits, disabled_commands \
-             FROM bot2.channel_configs WHERE channel_id = $1",
+             FROM public.channel_configs WHERE channel_id = $1",
         )
         .bind(channel_id)
         .fetch_optional(pool.as_ref())
@@ -21,7 +21,7 @@ impl ChannelConfigRepository {
 
     pub async fn set_enabled(pool: &DbPool, channel_id: i64, enabled: bool) -> Result<()> {
         sqlx::query(
-            "INSERT INTO bot2.channel_configs (channel_id, enabled) VALUES ($1,$2) \
+            "INSERT INTO public.channel_configs (channel_id, enabled) VALUES ($1,$2) \
              ON CONFLICT (channel_id) DO UPDATE SET enabled = EXCLUDED.enabled",
         )
         .bind(channel_id)
@@ -34,7 +34,7 @@ impl ChannelConfigRepository {
     pub async fn set_limits(pool: &DbPool, channel_id: i64, limits: &Value) -> Result<()> {
         let raw = limits.to_string();
         sqlx::query(
-            "INSERT INTO bot2.channel_configs (channel_id, enabled, limits, disabled_commands) \
+            "INSERT INTO public.channel_configs (channel_id, enabled, limits, disabled_commands) \
              VALUES ($1, TRUE, $2, '[]') \
              ON CONFLICT (channel_id) DO UPDATE SET limits = EXCLUDED.limits",
         )
@@ -52,7 +52,7 @@ impl ChannelConfigRepository {
     ) -> Result<()> {
         let raw = serde_json::to_string(commands).unwrap_or_else(|_| "[]".into());
         sqlx::query(
-            "INSERT INTO bot2.channel_configs (channel_id, enabled, limits, disabled_commands) \
+            "INSERT INTO public.channel_configs (channel_id, enabled, limits, disabled_commands) \
              VALUES ($1, TRUE, '{}', $2) \
              ON CONFLICT (channel_id) DO UPDATE SET disabled_commands = EXCLUDED.disabled_commands",
         )
@@ -179,7 +179,7 @@ impl CommandUsageRepository {
         user_id: i64,
     ) -> Result<()> {
         sqlx::query(
-            "INSERT INTO bot2.command_usage (channel_id, command_type, command_name, user_id) \
+            "INSERT INTO public.command_usage (channel_id, command_type, command_name, user_id) \
              VALUES ($1,$2,$3,$4)",
         )
         .bind(channel_id)
@@ -198,7 +198,7 @@ impl CommandUsageRepository {
         since: chrono::DateTime<chrono::Utc>,
     ) -> Result<i64> {
         let row = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM bot2.command_usage \
+            "SELECT COUNT(*) FROM public.command_usage \
              WHERE channel_id=$1 AND command_type=$2 AND used_at > $3",
         )
         .bind(channel_id)
@@ -216,7 +216,7 @@ impl CommandUsageRepository {
         since: chrono::DateTime<chrono::Utc>,
     ) -> Result<i64> {
         let row = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM bot2.command_usage \
+            "SELECT COUNT(*) FROM public.command_usage \
              WHERE channel_id=$1 AND command_name=$2 AND used_at >= $3",
         )
         .bind(channel_id)
@@ -235,7 +235,7 @@ pub struct StaffConfigRepository;
 impl StaffConfigRepository {
     pub async fn get(pool: &DbPool, key: &str) -> Result<Option<String>> {
         let value =
-            sqlx::query_scalar::<_, String>("SELECT value FROM bot2.staff_config WHERE key = $1")
+            sqlx::query_scalar::<_, String>("SELECT value FROM public.staff_config WHERE key = $1")
                 .bind(key)
                 .fetch_optional(pool.as_ref())
                 .await?;
@@ -244,7 +244,7 @@ impl StaffConfigRepository {
 
     pub async fn set(pool: &DbPool, key: &str, value: &str) -> Result<()> {
         sqlx::query(
-            "INSERT INTO bot2.staff_config (key, value) VALUES ($1,$2) \
+            "INSERT INTO public.staff_config (key, value) VALUES ($1,$2) \
              ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP",
         )
         .bind(key)
@@ -263,7 +263,7 @@ pub struct SpotifyStateRepository;
 impl SpotifyStateRepository {
     pub async fn create(pool: &DbPool, state: &str, user_id: i64, expires_at: i64) -> Result<()> {
         sqlx::query(
-            "INSERT INTO bot2.spotify_oauth_state (state, user_id, expires_at) VALUES ($1,$2,$3)",
+            "INSERT INTO public.spotify_oauth_state (state, user_id, expires_at) VALUES ($1,$2,$3)",
         )
         .bind(state)
         .bind(user_id)
@@ -277,7 +277,7 @@ impl SpotifyStateRepository {
     /// existed and has not expired.
     pub async fn consume(pool: &DbPool, state: &str, now: i64) -> Result<Option<i64>> {
         let row = sqlx::query_scalar::<_, i64>(
-            "DELETE FROM bot2.spotify_oauth_state \
+            "DELETE FROM public.spotify_oauth_state \
              WHERE state = $1 AND expires_at >= $2 RETURNING user_id",
         )
         .bind(state)
@@ -316,7 +316,7 @@ pub struct SpotifyTokenRepository;
 impl SpotifyTokenRepository {
     pub async fn upsert(pool: &DbPool, token: &SpotifyToken) -> Result<()> {
         sqlx::query(
-            "INSERT INTO bot2.spotify_tokens (user_id, access_token, refresh_token, scope, expires_at) \
+            "INSERT INTO public.spotify_tokens (user_id, access_token, refresh_token, scope, expires_at) \
              VALUES ($1,$2,$3,$4,$5) \
              ON CONFLICT (user_id) DO UPDATE SET \
                access_token = EXCLUDED.access_token, \
@@ -338,7 +338,7 @@ impl SpotifyTokenRepository {
     pub async fn get(pool: &DbPool, user_id: i64) -> Result<Option<SpotifyToken>> {
         let row = sqlx::query_as::<_, SpotifyTokenRow>(
             "SELECT user_id, access_token, refresh_token, scope, expires_at \
-             FROM bot2.spotify_tokens WHERE user_id = $1",
+             FROM public.spotify_tokens WHERE user_id = $1",
         )
         .bind(user_id)
         .fetch_optional(pool.as_ref())
@@ -354,7 +354,7 @@ impl SpotifyTokenRepository {
     }
 
     pub async fn delete(pool: &DbPool, user_id: i64) -> Result<()> {
-        sqlx::query("DELETE FROM bot2.spotify_tokens WHERE user_id = $1")
+        sqlx::query("DELETE FROM public.spotify_tokens WHERE user_id = $1")
             .bind(user_id)
             .execute(pool.as_ref())
             .await?;
@@ -397,7 +397,7 @@ pub struct SpotifyWhitelistRepository;
 impl SpotifyWhitelistRepository {
     pub async fn add(pool: &DbPool, user_id: i64) -> Result<()> {
         sqlx::query(
-            "INSERT INTO bot2.spotify_whitelist (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
+            "INSERT INTO public.spotify_whitelist (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
         )
         .bind(user_id)
         .execute(pool.as_ref())
@@ -406,7 +406,7 @@ impl SpotifyWhitelistRepository {
     }
 
     pub async fn remove(pool: &DbPool, user_id: i64) -> Result<()> {
-        sqlx::query("DELETE FROM bot2.spotify_whitelist WHERE user_id=$1")
+        sqlx::query("DELETE FROM public.spotify_whitelist WHERE user_id=$1")
             .bind(user_id)
             .execute(pool.as_ref())
             .await?;
@@ -415,7 +415,7 @@ impl SpotifyWhitelistRepository {
 
     pub async fn list(pool: &DbPool) -> Result<Vec<i64>> {
         let rows = sqlx::query_scalar::<_, i64>(
-            "SELECT user_id FROM bot2.spotify_whitelist ORDER BY added_at DESC",
+            "SELECT user_id FROM public.spotify_whitelist ORDER BY added_at DESC",
         )
         .fetch_all(pool.as_ref())
         .await?;

@@ -20,16 +20,12 @@
 - **Logs/errores:** Tracing + tracing-subscriber; thiserror en dominios, anyhow en frontera.
 - **Buildpack Heroku:** `emk/rust` (sin buildpack Python).
 
-## Separación de datos
+## Base de datos
 
-- Ambos bots comparten la **misma instancia PostgreSQL**.
-- Únicamente los módulos de **matrimonios e interacciones** son compartidos.
-- Las seis tablas compartidas pertenecen al schema `shared`:
-  - `marriage_state`, `marriage_recoveries`
-  - `kiss_stats`, `kiss_recoveries`
-  - `hug_stats`, `interaction_blocks`
-- Las tablas exclusivas de WestBot pertenecen al schema `bot1`. **RustBot nunca debe acceder ni escribir en `bot1`.**
-- Las tablas exclusivas de RustBot pertenecen al schema `bot2`.
+- RustBot trabaja sobre una única base PostgreSQL disponible para el proyecto.
+- Todas las tablas de RustBot pertenecen al schema `public` (calificadas explícitamente como `public.*` en Rust).
+- No existe separación de datos entre bots ni schemas `bot1`/`bot2`/`shared`.
+- La migración `20261216000000_unify_public.sql` consolida en `public` las tablas de instalaciones anteriores que estuvieran en `bot2` o `shared`.
 - No crear dependencias entre repositorios mediante rutas locales, symlinks ni submódulos.
 
 ## Reglas de desarrollo

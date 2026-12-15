@@ -57,8 +57,8 @@ pub struct HoneypotEvent {
 
 pub async fn schema_ready(pool: &DbPool) -> Result<bool> {
     let ready = sqlx::query_scalar::<_, bool>(
-        "SELECT to_regclass('bot2.honeypot_channels') IS NOT NULL \
-            AND to_regclass('bot2.honeypot_events') IS NOT NULL",
+        "SELECT to_regclass('public.honeypot_channels') IS NOT NULL \
+            AND to_regclass('public.honeypot_events') IS NOT NULL",
     )
     .fetch_one(pool.as_ref())
     .await?;
@@ -72,7 +72,7 @@ pub async fn get_channel(
 ) -> Result<Option<HoneypotChannel>> {
     let row = sqlx::query(
         "SELECT channel_id, guild_id, action, delete_days, timeout_hours, role_id \
-         FROM bot2.honeypot_channels WHERE guild_id=$1 AND channel_id=$2",
+         FROM public.honeypot_channels WHERE guild_id=$1 AND channel_id=$2",
     )
     .bind(guild_id)
     .bind(channel_id)
@@ -85,7 +85,7 @@ pub async fn get_channel(
 pub async fn list_channels(pool: &DbPool, guild_id: i64) -> Result<Vec<HoneypotChannel>> {
     let rows = sqlx::query(
         "SELECT channel_id, guild_id, action, delete_days, timeout_hours, role_id \
-         FROM bot2.honeypot_channels WHERE guild_id=$1 ORDER BY created_at ASC",
+         FROM public.honeypot_channels WHERE guild_id=$1 ORDER BY created_at ASC",
     )
     .bind(guild_id)
     .fetch_all(pool.as_ref())
@@ -117,7 +117,7 @@ pub async fn upsert_channel(
     created_by: i64,
 ) -> Result<()> {
     sqlx::query(
-        "INSERT INTO bot2.honeypot_channels \
+        "INSERT INTO public.honeypot_channels \
          (channel_id, guild_id, action, delete_days, timeout_hours, role_id, created_by, updated_at) \
          VALUES ($1,$2,$3,$4,$5,$6,$7,CURRENT_TIMESTAMP) \
          ON CONFLICT (channel_id) DO UPDATE SET \
@@ -139,7 +139,7 @@ pub async fn upsert_channel(
 
 pub async fn delete_channel(pool: &DbPool, guild_id: i64, channel_id: i64) -> Result<bool> {
     let result = sqlx::query(
-        "DELETE FROM bot2.honeypot_channels WHERE guild_id=$1 AND channel_id=$2",
+        "DELETE FROM public.honeypot_channels WHERE guild_id=$1 AND channel_id=$2",
     )
     .bind(guild_id)
     .bind(channel_id)
@@ -149,7 +149,7 @@ pub async fn delete_channel(pool: &DbPool, guild_id: i64, channel_id: i64) -> Re
 }
 
 pub async fn delete_all_channels(pool: &DbPool, guild_id: i64) -> Result<u64> {
-    let result = sqlx::query("DELETE FROM bot2.honeypot_channels WHERE guild_id=$1")
+    let result = sqlx::query("DELETE FROM public.honeypot_channels WHERE guild_id=$1")
         .bind(guild_id)
         .execute(pool.as_ref())
         .await?;
@@ -158,7 +158,7 @@ pub async fn delete_all_channels(pool: &DbPool, guild_id: i64) -> Result<u64> {
 
 pub async fn create_event(pool: &DbPool, event: &NewHoneypotEvent<'_>) -> Result<i64> {
     let id = sqlx::query_scalar::<_, i64>(
-        "INSERT INTO bot2.honeypot_events \
+        "INSERT INTO public.honeypot_events \
          (guild_id, channel_id, channel_name, message_id, user_id, username, action, \
           message_content, image_data, image_filename, image_content_type) \
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id",
@@ -186,7 +186,7 @@ pub async fn recent_event_exists(
     seconds: i32,
 ) -> Result<bool> {
     let exists = sqlx::query_scalar::<_, bool>(
-        "SELECT EXISTS(SELECT 1 FROM bot2.honeypot_events \
+        "SELECT EXISTS(SELECT 1 FROM public.honeypot_events \
          WHERE guild_id=$1 AND user_id=$2 \
            AND created_at > CURRENT_TIMESTAMP - ($3::int * INTERVAL '1 second'))",
     )
@@ -199,7 +199,7 @@ pub async fn recent_event_exists(
 }
 
 pub async fn set_event_action_result(pool: &DbPool, event_id: i64, result: &str) -> Result<()> {
-    sqlx::query("UPDATE bot2.honeypot_events SET action_result=$1 WHERE id=$2")
+    sqlx::query("UPDATE public.honeypot_events SET action_result=$1 WHERE id=$2")
         .bind(result)
         .bind(event_id)
         .execute(pool.as_ref())
@@ -216,7 +216,7 @@ pub async fn update_event_log(
     evidence_url: Option<&str>,
 ) -> Result<()> {
     sqlx::query(
-        "UPDATE bot2.honeypot_events \
+        "UPDATE public.honeypot_events \
          SET log_channel_id=$1, log_message_id=$2, action_result=$3, \
              evidence_url=COALESCE($4, evidence_url) \
          WHERE id=$5",
@@ -237,7 +237,7 @@ pub async fn get_event(pool: &DbPool, event_id: i64) -> Result<Option<HoneypotEv
                 action, action_result, message_content, image_data, image_filename, \
                 image_content_type, evidence_url, created_at, log_channel_id, log_message_id, \
                 sanction, report_reason, reported_by, reported_at, evidence_cleared \
-         FROM bot2.honeypot_events WHERE id=$1",
+         FROM public.honeypot_events WHERE id=$1",
     )
     .bind(event_id)
     .fetch_optional(pool.as_ref())
@@ -307,7 +307,7 @@ pub async fn record_event_report(
     reported_by: i64,
 ) -> Result<()> {
     sqlx::query(
-        "UPDATE bot2.honeypot_events \
+        "UPDATE public.honeypot_events \
          SET sanction=$1, report_reason=$2, reported_by=$3, reported_at=CURRENT_TIMESTAMP \
          WHERE id=$4",
     )
@@ -322,7 +322,7 @@ pub async fn record_event_report(
 
 pub async fn clear_event_image(pool: &DbPool, event_id: i64) -> Result<()> {
     sqlx::query(
-        "UPDATE bot2.honeypot_events \
+        "UPDATE public.honeypot_events \
          SET image_data=NULL, evidence_cleared=TRUE \
          WHERE id=$1",
     )

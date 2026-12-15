@@ -49,7 +49,7 @@ pub async fn kiss_stats(pool: &DbPool, a: i64, b: i64) -> Result<KissStats> {
     let key = pair_key(a as u64, b as u64);
     let row = sqlx::query(
         "SELECT total_kisses, current_streak, last_kiss_date, last_channel_id \
-         FROM shared.kiss_stats WHERE pair_key = $1",
+         FROM public.kiss_stats WHERE pair_key = $1",
     )
     .bind(&key)
     .fetch_optional(pool.as_ref())
@@ -100,7 +100,7 @@ pub async fn update_kiss_stats(
         .await?;
 
     let row = sqlx::query(
-        "SELECT total_kisses, current_streak, last_kiss_date FROM shared.kiss_stats WHERE pair_key = $1 FOR UPDATE",
+        "SELECT total_kisses, current_streak, last_kiss_date FROM public.kiss_stats WHERE pair_key = $1 FOR UPDATE",
     )
     .bind(&key)
     .fetch_optional(&mut *tx)
@@ -137,7 +137,7 @@ pub async fn update_kiss_stats(
     }
 
     sqlx::query(
-        "INSERT INTO shared.kiss_stats \
+        "INSERT INTO public.kiss_stats \
          (pair_key, sender_id, target_id, total_kisses, current_streak, last_kiss_date, last_channel_id) \
          VALUES ($1,$2,$3,$4,$5,$6,$7) \
          ON CONFLICT (pair_key) DO UPDATE SET \
@@ -177,7 +177,7 @@ pub async fn force_set_streak(
     let user_a = a.min(b);
     let user_b = a.max(b);
     sqlx::query(
-        "INSERT INTO shared.kiss_stats (pair_key, sender_id, target_id, total_kisses, current_streak, last_kiss_date) \
+        "INSERT INTO public.kiss_stats (pair_key, sender_id, target_id, total_kisses, current_streak, last_kiss_date) \
          VALUES ($1,$2,$3,0,$4,$5) \
          ON CONFLICT (pair_key) DO UPDATE SET current_streak = EXCLUDED.current_streak, \
            last_kiss_date = EXCLUDED.last_kiss_date",
@@ -197,7 +197,7 @@ pub async fn force_set_kisses(pool: &DbPool, a: i64, b: i64, total: i32) -> Resu
     let user_a = a.min(b);
     let user_b = a.max(b);
     sqlx::query(
-        "INSERT INTO shared.kiss_stats (pair_key, sender_id, target_id, total_kisses, current_streak) \
+        "INSERT INTO public.kiss_stats (pair_key, sender_id, target_id, total_kisses, current_streak) \
          VALUES ($1,$2,$3,$4,0) \
          ON CONFLICT (pair_key) DO UPDATE SET total_kisses = EXCLUDED.total_kisses",
     )
@@ -212,7 +212,7 @@ pub async fn force_set_kisses(pool: &DbPool, a: i64, b: i64, total: i32) -> Resu
 
 pub async fn reset_recoveries(pool: &DbPool, a: i64, b: i64) -> Result<()> {
     let key = pair_key(a as u64, b as u64);
-    sqlx::query("DELETE FROM shared.kiss_recoveries WHERE pair_key = $1")
+    sqlx::query("DELETE FROM public.kiss_recoveries WHERE pair_key = $1")
         .bind(&key)
         .execute(pool.as_ref())
         .await?;
@@ -221,7 +221,7 @@ pub async fn reset_recoveries(pool: &DbPool, a: i64, b: i64) -> Result<()> {
 
 pub async fn hug_stats(pool: &DbPool, a: i64, b: i64) -> Result<HugStats> {
     let key = pair_key(a as u64, b as u64);
-    let row = sqlx::query("SELECT total_hugs FROM shared.hug_stats WHERE pair_key = $1")
+    let row = sqlx::query("SELECT total_hugs FROM public.hug_stats WHERE pair_key = $1")
         .bind(&key)
         .fetch_optional(pool.as_ref())
         .await?;
@@ -237,7 +237,7 @@ pub async fn update_hug_stats(pool: &DbPool, sender: i64, target: i64) -> Result
     let user_a = sender.min(target);
     let user_b = sender.max(target);
     let total: Option<i32> = sqlx::query_scalar(
-        "INSERT INTO shared.hug_stats (pair_key, sender_id, target_id, total_hugs) \
+        "INSERT INTO public.hug_stats (pair_key, sender_id, target_id, total_hugs) \
          VALUES ($1,$2,$3,1) \
          ON CONFLICT (pair_key) DO UPDATE SET total_hugs = COALESCE(hug_stats.total_hugs,0) + 1 \
          RETURNING total_hugs",
@@ -254,7 +254,7 @@ pub async fn update_hug_stats(pool: &DbPool, sender: i64, target: i64) -> Result
 
 pub async fn block_user(pool: &DbPool, guild: i64, owner: i64, blocked: i64) -> Result<bool> {
     let result = sqlx::query(
-        "INSERT INTO shared.interaction_blocks (guild_id, owner_user_id, blocked_user_id) \
+        "INSERT INTO public.interaction_blocks (guild_id, owner_user_id, blocked_user_id) \
          VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
     )
     .bind(guild)
@@ -267,7 +267,7 @@ pub async fn block_user(pool: &DbPool, guild: i64, owner: i64, blocked: i64) -> 
 
 pub async fn unblock_user(pool: &DbPool, guild: i64, owner: i64, blocked: i64) -> Result<bool> {
     let result = sqlx::query(
-        "DELETE FROM shared.interaction_blocks WHERE guild_id=$1 AND owner_user_id=$2 AND blocked_user_id=$3",
+        "DELETE FROM public.interaction_blocks WHERE guild_id=$1 AND owner_user_id=$2 AND blocked_user_id=$3",
     )
     .bind(guild)
     .bind(owner)
@@ -279,7 +279,7 @@ pub async fn unblock_user(pool: &DbPool, guild: i64, owner: i64, blocked: i64) -
 
 pub async fn is_blocked(pool: &DbPool, guild: i64, owner: i64, blocked: i64) -> Result<bool> {
     let row = sqlx::query(
-        "SELECT 1 FROM shared.interaction_blocks WHERE guild_id=$1 AND owner_user_id=$2 AND blocked_user_id=$3 LIMIT 1",
+        "SELECT 1 FROM public.interaction_blocks WHERE guild_id=$1 AND owner_user_id=$2 AND blocked_user_id=$3 LIMIT 1",
     )
     .bind(guild)
     .bind(owner)
@@ -295,7 +295,7 @@ pub async fn is_blocked_either(pool: &DbPool, guild: i64, a: i64, b: i64) -> Res
 
 pub async fn list_blocks(pool: &DbPool, guild: i64, owner: i64) -> Result<Vec<BlockEntry>> {
     let rows = sqlx::query(
-        "SELECT blocked_user_id, created_at FROM shared.interaction_blocks \
+        "SELECT blocked_user_id, created_at FROM public.interaction_blocks \
          WHERE guild_id=$1 AND owner_user_id=$2 ORDER BY created_at DESC",
     )
     .bind(guild)
@@ -319,7 +319,7 @@ pub async fn marriage_state(pool: &DbPool, a: i64, b: i64) -> Result<MarriageSta
     let key = pair_key(a as u64, b as u64);
     let row = sqlx::query(
         "SELECT sender_id, target_id, marriage_unlocked, unlocked_at, married_at, married_by, divorced_at, love_phrase \
-         FROM shared.marriage_state WHERE pair_key = $1",
+         FROM public.marriage_state WHERE pair_key = $1",
     )
     .bind(&key)
     .fetch_optional(pool.as_ref())
@@ -355,7 +355,7 @@ pub async fn sync_unlock(
     let key = pair_key(a as u64, b as u64);
     let unlocked = current_streak >= UNLOCK_STREAK;
     sqlx::query(
-        "INSERT INTO shared.marriage_state (pair_key, sender_id, target_id, marriage_unlocked, unlocked_at) \
+        "INSERT INTO public.marriage_state (pair_key, sender_id, target_id, marriage_unlocked, unlocked_at) \
          VALUES ($1,$2,$3,$4,$5) \
          ON CONFLICT (pair_key) DO UPDATE SET \
            sender_id = EXCLUDED.sender_id, \
@@ -383,7 +383,7 @@ pub async fn mark_married(
 ) -> Result<MarriageState> {
     let key = pair_key(a as u64, b as u64);
     sqlx::query(
-        "INSERT INTO shared.marriage_state (pair_key, sender_id, target_id, marriage_unlocked, married_at, married_by, divorced_at) \
+        "INSERT INTO public.marriage_state (pair_key, sender_id, target_id, marriage_unlocked, married_at, married_by, divorced_at) \
          VALUES ($1,$2,$3,TRUE,$4,$5,NULL) \
          ON CONFLICT (pair_key) DO UPDATE SET \
            married_at = COALESCE(marriage_state.married_at, EXCLUDED.married_at), \
@@ -411,7 +411,7 @@ pub async fn divorce_pair(
     let key = pair_key(a as u64, b as u64);
     let _ = divorced_by;
     sqlx::query(
-        "INSERT INTO shared.marriage_state (pair_key, sender_id, target_id, marriage_unlocked, married_at, married_by, divorced_at) \
+        "INSERT INTO public.marriage_state (pair_key, sender_id, target_id, marriage_unlocked, married_at, married_by, divorced_at) \
          VALUES ($1,$2,$3,TRUE,NULL,NULL,$4) \
          ON CONFLICT (pair_key) DO UPDATE SET \
            married_at = NULL, married_by = NULL, \
@@ -428,7 +428,7 @@ pub async fn divorce_pair(
 
 pub async fn get_partner(pool: &DbPool, user_id: i64) -> Result<Option<i64>> {
     let row = sqlx::query(
-        "SELECT sender_id, target_id FROM shared.marriage_state \
+        "SELECT sender_id, target_id FROM public.marriage_state \
          WHERE (sender_id=$1 OR target_id=$1) \
            AND married_at IS NOT NULL AND (divorced_at IS NULL OR divorced_at='') \
          ORDER BY married_at DESC LIMIT 1",
@@ -446,7 +446,7 @@ pub async fn get_partner(pool: &DbPool, user_id: i64) -> Result<Option<i64>> {
 
 pub async fn all_married_pairs(pool: &DbPool) -> Result<Vec<(i64, i64)>> {
     let rows = sqlx::query(
-        "SELECT sender_id, target_id FROM shared.marriage_state \
+        "SELECT sender_id, target_id FROM public.marriage_state \
          WHERE married_at IS NOT NULL AND (divorced_at IS NULL OR divorced_at='')",
     )
     .fetch_all(pool.as_ref())
@@ -465,7 +465,7 @@ pub async fn all_married_pairs(pool: &DbPool) -> Result<Vec<(i64, i64)>> {
 pub async fn set_love_phrase(pool: &DbPool, a: i64, b: i64, phrase: &str) -> Result<()> {
     let key = pair_key(a as u64, b as u64);
     sqlx::query(
-        "INSERT INTO shared.marriage_state (pair_key, sender_id, target_id, marriage_unlocked, love_phrase) \
+        "INSERT INTO public.marriage_state (pair_key, sender_id, target_id, marriage_unlocked, love_phrase) \
          VALUES ($1,$2,$3,FALSE,$4) \
          ON CONFLICT (pair_key) DO UPDATE SET love_phrase = EXCLUDED.love_phrase",
     )
@@ -481,7 +481,7 @@ pub async fn set_love_phrase(pool: &DbPool, a: i64, b: i64, phrase: &str) -> Res
 pub async fn recovery_state(pool: &DbPool, a: i64, b: i64, month: &str) -> Result<(i32, i32)> {
     let key = pair_key(a as u64, b as u64);
     let row = sqlx::query(
-        "SELECT recovery_month, uses_used FROM shared.kiss_recoveries WHERE pair_key=$1",
+        "SELECT recovery_month, uses_used FROM public.kiss_recoveries WHERE pair_key=$1",
     )
     .bind(&key)
     .fetch_optional(pool.as_ref())
@@ -522,7 +522,7 @@ pub async fn recover_streak(
         .await?;
 
     let stats = sqlx::query(
-        "SELECT total_kisses, current_streak FROM shared.kiss_stats WHERE pair_key=$1 FOR UPDATE",
+        "SELECT total_kisses, current_streak FROM public.kiss_stats WHERE pair_key=$1 FOR UPDATE",
     )
     .bind(&key)
     .fetch_optional(&mut *tx)
@@ -542,7 +542,7 @@ pub async fn recover_streak(
         .unwrap_or(0);
 
     let rec = sqlx::query(
-        "SELECT recovery_month, uses_used FROM shared.kiss_recoveries WHERE pair_key=$1 FOR UPDATE",
+        "SELECT recovery_month, uses_used FROM public.kiss_recoveries WHERE pair_key=$1 FOR UPDATE",
     )
     .bind(&key)
     .fetch_optional(&mut *tx)
@@ -568,7 +568,7 @@ pub async fn recover_streak(
     let new_used = used + 1;
 
     sqlx::query(
-        "UPDATE shared.kiss_stats SET current_streak=$1, last_kiss_date=$2 WHERE pair_key=$3",
+        "UPDATE public.kiss_stats SET current_streak=$1, last_kiss_date=$2 WHERE pair_key=$3",
     )
     .bind(new_streak)
     .bind(today)
@@ -578,7 +578,7 @@ pub async fn recover_streak(
     let _ = (user_a, user_b, total);
 
     sqlx::query(
-        "INSERT INTO shared.kiss_recoveries (pair_key, recovery_month, uses_used) VALUES ($1,$2,$3) \
+        "INSERT INTO public.kiss_recoveries (pair_key, recovery_month, uses_used) VALUES ($1,$2,$3) \
          ON CONFLICT (pair_key) DO UPDATE SET recovery_month=EXCLUDED.recovery_month, uses_used=EXCLUDED.uses_used",
     )
     .bind(&key)
