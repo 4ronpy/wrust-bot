@@ -986,7 +986,7 @@ pub async fn handle_honeypot_component(
     }
 }
 
-async fn actor_outranks_target(
+fn actor_outranks_target(
     ctx: &serenity::Context,
     actor: Option<&serenity::Member>,
     guild_id: serenity::GuildId,
