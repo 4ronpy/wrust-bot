@@ -60,6 +60,19 @@ fn action_summary(config: &repo::HoneypotChannel) -> String {
     }
 }
 
+async fn ensure_schema(ctx: crate::discord::Context<'_>) -> Result<bool> {
+    if repo::schema_ready(&ctx.data().pool).await? {
+        return Ok(true);
+    }
+    responses::reply_ephemeral(
+        ctx,
+        "❌ El módulo Honeypot aún no está migrado en la base de datos. \
+         Ejecuta `rustbot migrate` o arranca el worker una vez con `RUN_MIGRATIONS=true`.",
+    )
+    .await?;
+    Ok(false)
+}
+
 async fn save_and_reply(
     ctx: crate::discord::Context<'_>,
     guild_id: serenity::GuildId,
@@ -70,6 +83,9 @@ async fn save_and_reply(
     role_id: Option<i64>,
     title: &str,
 ) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     repo::upsert_channel(
         &ctx.data().pool,
         guild_id.get() as i64,
@@ -249,6 +265,9 @@ pub async fn ban(
     #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
     #[description = "Días de mensajes a eliminar (0-7)"] #[description_localized("es-ES", "Días de mensajes a eliminar (0-7)")] dias: Option<i64>,
 ) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
     };
@@ -292,6 +311,9 @@ pub async fn softban(
     #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
     #[description = "Días de mensajes a eliminar (0-7)"] #[description_localized("es-ES", "Días de mensajes a eliminar (0-7)")] dias: Option<i64>,
 ) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
     };
@@ -338,6 +360,9 @@ pub async fn timeout(
     #[description = "Días de mensajes a eliminar en todos los canales (0-7)"] #[description_localized("es-ES", "Días de mensajes a eliminar en todos los canales (0-7)")]
     dias: Option<i64>,
 ) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
     };
@@ -385,6 +410,9 @@ pub async fn role(
     #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
     #[description = "Rol que se asignará al infractor"] #[description_localized("es-ES", "Rol que se asignará al infractor")] rol: serenity::Role,
 ) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
     };
@@ -424,6 +452,9 @@ pub async fn role(
     description_localized("es-ES", "Lista las honeypots del servidor")
 )]
 pub async fn list(ctx: crate::discord::Context<'_>) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
     };
@@ -464,6 +495,9 @@ pub async fn info(
     ctx: crate::discord::Context<'_>,
     #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
 ) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
     };
@@ -506,6 +540,9 @@ pub async fn delete(
     ctx: crate::discord::Context<'_>,
     #[description = "Canal honeypot"] #[description_localized("es-ES", "Canal honeypot")] canal: serenity::GuildChannel,
 ) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
     };
@@ -536,6 +573,9 @@ pub async fn delete(
     description_localized("es-ES", "Elimina todas las honeypots del servidor")
 )]
 pub async fn delete_all(ctx: crate::discord::Context<'_>) -> Result<()> {
+    if !ensure_schema(ctx).await? {
+        return Ok(());
+    }
     let Some(guild_id) = ctx.guild_id() else {
         return responses::reply_ephemeral(ctx, "❌ Solo funciona en servidores.").await;
     };

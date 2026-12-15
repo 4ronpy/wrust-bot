@@ -55,6 +55,16 @@ pub struct HoneypotEvent {
     pub evidence_cleared: bool,
 }
 
+pub async fn schema_ready(pool: &DbPool) -> Result<bool> {
+    let ready = sqlx::query_scalar::<_, bool>(
+        "SELECT to_regclass('bot2.honeypot_channels') IS NOT NULL \
+            AND to_regclass('bot2.honeypot_events') IS NOT NULL",
+    )
+    .fetch_one(pool.as_ref())
+    .await?;
+    Ok(ready)
+}
+
 pub async fn get_channel(
     pool: &DbPool,
     guild_id: i64,
