@@ -1,0 +1,5 @@
+# No APT packages are required by RustBot.
+# This file only prevents heroku-buildpack-apt from failing the build if that
+# buildpack remains attached to the app (it was ordered after the Rust buildpack).
+# Recommended cleanup:
+#   heroku buildpacks:remove heroku-community/apt -a <APP>
