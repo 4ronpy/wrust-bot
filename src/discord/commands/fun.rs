@@ -1246,12 +1246,20 @@ pub async fn palabra_chat(
             .footer(serenity::CreateEmbedFooter::new("Tienes 60 segundos. ¡Puede adivinar cualquiera!"));
         responses::reply_embed(ctx, embed).await?;
 
-        let collector = ctx
-            .channel_id()
-            .await_reply(ctx.serenity_context().shard.clone())
-            .timeout(Duration::from_secs(60));
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
         let mut solved = false;
-        while let Some(message) = collector.next().await {
+        loop {
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            if remaining.is_zero() {
+                break;
+            }
+            let collector = ctx
+                .channel_id()
+                .await_reply(ctx.serenity_context().shard.clone())
+                .timeout(remaining);
+            let Some(message) = collector.next().await else {
+                break;
+            };
             if message.author.bot {
                 continue;
             }
@@ -1318,12 +1326,20 @@ pub async fn adivina_chat(
         )
         .await?;
 
-        let collector = ctx
-            .channel_id()
-            .await_reply(ctx.serenity_context().shard.clone())
-            .timeout(Duration::from_secs(60));
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
         let mut solved = false;
-        while let Some(message) = collector.next().await {
+        loop {
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            if remaining.is_zero() {
+                break;
+            }
+            let collector = ctx
+                .channel_id()
+                .await_reply(ctx.serenity_context().shard.clone())
+                .timeout(remaining);
+            let Some(message) = collector.next().await else {
+                break;
+            };
             if message.author.bot {
                 continue;
             }
@@ -1377,7 +1393,7 @@ pub async fn ahorcado_chat(ctx: crate::discord::Context<'_>) -> Result<()> {
     }
     let word = AHORCADO_WORDS[rand::thread_rng().gen_range(0..AHORCADO_WORDS.len())];
     let mut shown: Vec<char> = word.chars().map(|_| '_').collect();
-    let mut used = Vec::new();
+    let mut used: Vec<char> = Vec::new();
     let mut left = 6i32;
     let mut scores: std::collections::HashMap<serenity::UserId, i32> = std::collections::HashMap::new();
 
@@ -1483,12 +1499,20 @@ pub async fn trivia(ctx: crate::discord::Context<'_>) -> Result<()> {
         )
         .await?;
 
-        let collector = ctx
-            .channel_id()
-            .await_reply(ctx.serenity_context().shard.clone())
-            .timeout(Duration::from_secs(60));
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
         let mut solved = false;
-        while let Some(message) = collector.next().await {
+        loop {
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            if remaining.is_zero() {
+                break;
+            }
+            let collector = ctx
+                .channel_id()
+                .await_reply(ctx.serenity_context().shard.clone())
+                .timeout(remaining);
+            let Some(message) = collector.next().await else {
+                break;
+            };
             if message.author.bot {
                 continue;
             }
@@ -1637,7 +1661,7 @@ pub async fn rps_reto(
             message_id,
             &serenity::EditMessage::new()
                 .content(format!(
-                    "{result}\n{}: {}\n{}: {}",
+                    "{result}\n{}: {} {}\n{}: {} {}",
                     ctx.author().mention(),
                     emojis[chosen],
                     options[chosen],
