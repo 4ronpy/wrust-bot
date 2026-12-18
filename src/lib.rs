@@ -26,13 +26,13 @@ mod command_tree_tests {
         let tree = crate::discord::commands::command_tree();
         assert_eq!(
             tree.len(),
-            81,
-            "77 individual commands + spotify/staff groups + honeypot/logging groups"
+            80,
+            "76 individual commands + spotify/staff groups + honeypot/logging groups"
         );
         assert_eq!(
             count_nodes(&tree),
-            129,
-            "104 previous nodes + 12 honeypot nodes + 7 logging nodes + 6 new fun commands"
+            128,
+            "104 previous nodes + 12 honeypot nodes + 7 logging nodes + 5 new fun commands"
         );
 
         let names: HashSet<&str> = tree.iter().map(|c| c.name.as_ref()).collect();
@@ -63,7 +63,6 @@ mod command_tree_tests {
             "ahorcado_chat",
             "palabra",
             "palabra_chat",
-            "verdad_reto",
             "trivia",
             "uno",
             "meme",

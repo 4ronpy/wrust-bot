@@ -1,6 +1,6 @@
 use std::io::Cursor;
 
-use ab_glyph::{FontArc, PxScale};
+use ab_glyph::{Font, FontArc, PxScale};
 use image::{DynamicImage, ImageBuffer, Rgba, RgbaImage};
 use imageproc::drawing::{draw_text_mut, text_size};
 
@@ -59,7 +59,7 @@ fn overlay_circle(base: &mut RgbaImage, circle: &RgbaImage, x: i64, y: i64) {
     }
 }
 
-fn font(_size: f32) -> Option<FontArc> {
+fn font() -> Option<FontArc> {
     const CANDIDATES: &[&str] = &[
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
@@ -75,20 +75,72 @@ fn font(_size: f32) -> Option<FontArc> {
     None
 }
 
-fn draw_centered_text(
+fn sanitize_name(font: &FontArc, primary: &str, fallback: &str, max_chars: usize) -> String {
+    let clean = |s: &str| -> String {
+        s.chars()
+            .filter(|c| *c == ' ' || font.glyph_id(*c).0 != 0)
+            .collect::<String>()
+            .trim()
+            .to_string()
+    };
+    let primary = clean(primary);
+    if !primary.is_empty() {
+        return primary.chars().take(max_chars).collect();
+    }
+    let fallback = clean(fallback);
+    if !fallback.is_empty() {
+        return fallback.chars().take(max_chars).collect();
+    }
+    "Usuario".to_string()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_centered_text_outlined(
     image: &mut RgbaImage,
+    font: &FontArc,
     text: &str,
     scale: f32,
     center_x: i32,
     y: i32,
-    color: Rgba<u8>,
+    fill: Rgba<u8>,
+    outline: Rgba<u8>,
+    thickness: i32,
 ) {
-    let Some(font) = font(scale) else {
-        return;
-    };
-    let (w, _) = text_size(PxScale::from(scale), &font, text);
+    let pscale = PxScale::from(scale);
+    let (w, _) = text_size(pscale, font, text);
     let x = center_x - w as i32 / 2;
-    draw_text_mut(image, color, x, y, PxScale::from(scale), &font, text);
+    for dx in -thickness..=thickness {
+        for dy in -thickness..=thickness {
+            if dx == 0 && dy == 0 {
+                continue;
+            }
+            draw_text_mut(image, outline, x + dx, y + dy, pscale, font, text);
+        }
+    }
+    draw_text_mut(image, fill, x, y, pscale, font, text);
+}
+
+fn fill_rect_alpha(
+    base: &mut RgbaImage,
+    x: i64,
+    y: i64,
+    w: u32,
+    h: u32,
+    color: Rgba<u8>,
+    alpha: f32,
+) {
+    for py in y..y + h as i64 {
+        for px in x..x + w as i64 {
+            if px < 0 || py < 0 || px >= base.width() as i64 || py >= base.height() as i64 {
+                continue;
+            }
+            let dst = base.get_pixel_mut(px as u32, py as u32);
+            for c in 0..3 {
+                dst[c] = ((color[c] as f32 * alpha) + (dst[c] as f32 * (1.0 - alpha))) as u8;
+            }
+            dst[3] = 255;
+        }
+    }
 }
 
 pub async fn generate_ship(
@@ -98,6 +150,8 @@ pub async fn generate_ship(
     percentage: u8,
     name1: &str,
     name2: &str,
+    fallback1: &str,
+    fallback2: &str,
 ) -> Result<Vec<u8>> {
     let (a1, a2) = tokio::join!(download(client, avatar1), download(client, avatar2));
     let avatar1 = decode(&a1?)?;
@@ -122,19 +176,51 @@ pub async fn generate_ship(
     overlay_circle(&mut canvas, &left, 90, 70);
     overlay_circle(&mut canvas, &right, 730, 70);
 
-    draw_centered_text(
-        &mut canvas,
-        &format!("{percentage}%"),
-        120.0,
-        550,
-        170,
-        Rgba([255, 255, 255, 255]),
-    );
+    if let Some(font) = font() {
+        // Banda oscura semi-transparente para que el porcentaje y los nombres
+        // sean legibles sobre fondos claros.
+        fill_rect_alpha(&mut canvas, 400, 150, 300, 170, Rgba([0, 0, 0, 255]), 0.35);
+        fill_rect_alpha(&mut canvas, 60, 360, 340, 60, Rgba([0, 0, 0, 255]), 0.5);
+        fill_rect_alpha(&mut canvas, 700, 360, 340, 60, Rgba([0, 0, 0, 255]), 0.5);
 
-    let n1: String = name1.chars().take(18).collect();
-    let n2: String = name2.chars().take(18).collect();
-    draw_centered_text(&mut canvas, &n1, 36.0, 230, 370, Rgba([255, 255, 255, 255]));
-    draw_centered_text(&mut canvas, &n2, 36.0, 870, 370, Rgba([255, 255, 255, 255]));
+        let outline = Rgba([25, 10, 25, 255]);
+        let fill = Rgba([255, 255, 255, 255]);
+        draw_centered_text_outlined(
+            &mut canvas,
+            &font,
+            &format!("{percentage}%"),
+            110.0,
+            550,
+            165,
+            fill,
+            outline,
+            4,
+        );
+        let n1 = sanitize_name(&font, name1, fallback1, 14);
+        let n2 = sanitize_name(&font, name2, fallback2, 14);
+        draw_centered_text_outlined(
+            &mut canvas,
+            &font,
+            &n1,
+            32.0,
+            230,
+            372,
+            fill,
+            outline,
+            2,
+        );
+        draw_centered_text_outlined(
+            &mut canvas,
+            &font,
+            &n2,
+            32.0,
+            870,
+            372,
+            fill,
+            outline,
+            2,
+        );
+    }
 
     encode_png(canvas)
 }

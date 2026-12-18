@@ -367,22 +367,27 @@ pub async fn ship(
             .avatar_url()
             .unwrap_or_else(|| p2.user.default_avatar_url()),
     );
-    let segments = 14;
-    let filled = ((percent as f32 / 100.0) * segments as f32).round() as usize;
-    let bar = format!("{}{}", "❤️".repeat(filled), "▫️".repeat(segments - filled));
-    let mut embed = responses::embed_colored("💕 Compatibilidad", color)
-        .description(format!("{emoji} {message}"))
-        .field("Porcentaje", format!("**{percent}%**"), true)
-        .field(
-            "Pareja",
-            format!("{} x {}", p1.mention(), p2.mention()),
-            true,
-        )
-        .field("Barra", bar, false)
-        .footer(serenity::CreateEmbedFooter::new(format!(
-            "{} + {}",
+    let segments = 20usize;
+    let filled = (((percent as f32 / 100.0) * segments as f32).round() as usize).min(segments);
+    let bar = format!(
+        "{}{}",
+        "█".repeat(filled),
+        "░".repeat(segments.saturating_sub(filled))
+    );
+    let mut embed = responses::embed_colored("💘 Ship", color)
+        .description(format!(
+            "**{}** 💞 **{}**\n\n{bar}\n{emoji} **{percent}%** — {message}",
             p1.display_name(),
             p2.display_name()
+        ))
+        .field(
+            "💌 Pareja",
+            format!("{} x {}", p1.mention(), p2.mention()),
+            false,
+        )
+        .footer(serenity::CreateEmbedFooter::new(format!(
+            "Solicitado por {} · resultado aleatorio",
+            ctx.author().name
         )));
     match images::generate_ship(
         &ctx.data().http,
@@ -391,6 +396,8 @@ pub async fn ship(
         percent as u8,
         p1.display_name(),
         p2.display_name(),
+        &p1.user.name,
+        &p2.user.name,
     )
     .await
     {
@@ -911,46 +918,6 @@ pub async fn palabra(ctx: crate::discord::Context<'_>) -> Result<()> {
     .await
 }
 
-/// Juego de verdad o reto
-#[poise::command(
-    slash_command,
-    prefix_command,
-    aliases("tor", "truthordare", "verdadeto"),
-    user_cooldown = 60,
-    category = "Diversión",
-    description_localized("es-ES", "Juego de verdad o reto")
-)]
-pub async fn verdad_reto(
-    ctx: crate::discord::Context<'_>,
-    #[description = "Usuario al que quieres retar"] #[description_localized("es-ES", "Usuario al que quieres retar")] usuario: Option<
-        serenity::Member,
-    >,
-    #[description = "Elige: verdad, reto o aleatorio"] #[description_localized("es-ES", "Elige: verdad, reto o aleatorio")] tipo: Option<String>,
-) -> Result<()> {
-    if !channel_allowed(ctx, "verdad_reto").await? {
-        return Ok(());
-    }
-    let target = usuario
-        .map(|m| m.mention().to_string())
-        .unwrap_or_else(|| ctx.author().mention().to_string());
-    let truths = VERDADES;
-    let dares = RETOS;
-    let is_truth = match tipo.as_deref().map(|t| t.to_lowercase()) {
-        Some(t) if t.starts_with("ver") => true,
-        Some(t) if t.starts_with("ret") || t == "dare" => false,
-        _ => rand::thread_rng().gen_bool(0.5),
-    };
-    let prompt = if is_truth {
-        truths[rand::thread_rng().gen_range(0..truths.len())]
-    } else {
-        dares[rand::thread_rng().gen_range(0..dares.len())]
-    };
-    let kind = if is_truth { "VERDAD" } else { "RETO" };
-    let embed = responses::embed_colored("🎯 Verdad o Reto", responses::PRIMARY_COLOR)
-        .description(format!("{target} te tocó **{kind}**:\n\n{prompt}"));
-    responses::reply_embed(ctx, embed).await
-}
-
 /// Envía un meme aleatorio
 #[poise::command(
     slash_command,
@@ -1078,76 +1045,6 @@ const AHORCADO_WORDS: &[&str] = &[
     "PARQUE", "FESTIVAL", "CUMPLEAÑOS", "NAVIDAD", "AMISTAD", "FAMILIA", "AMOR", "SUEÑO",
     "RECETA", "VIAJE", "MAPA", "RELOJ", "LLAVE", "PARAGUAS", "ABANICO", "CAMARA", "TELEFONO",
     "RADIO",
-];
-
-const VERDADES: &[&str] = &[
-    "¿Cuál ha sido tu mayor vergüenza en público?",
-    "¿Qué hábito raro tienes que casi nadie conoce?",
-    "¿Qué es lo más infantil que sigues haciendo?",
-    "¿Qué mentira has dicho que más te pesa?",
-    "¿Qué secreto absurdo guardas desde hace años?",
-    "¿Cuál es tu canción favorita que nadie esperaría?",
-    "¿Qué comida odias pero todo el mundo ama?",
-    "¿Cuál fue tu primer trabajo o primera responsabilidad?",
-    "¿Qué película has visto más veces?",
-    "¿Qué superpoder te gustaría tener y por qué?",
-    "¿Cuál es tu lugar favorito del mundo?",
-    "¿Qué cosa te hace reír siempre sin fallar?",
-    "¿Cuál es tu mayor miedo aunque parezca tonto?",
-    "¿Qué regalo recuerdas con más cariño?",
-    "¿Qué haces cuando estás nervioso?",
-    "¿Cuál es tu afición más extraña?",
-    "¿Qué persona te ha influido más en la vida?",
-    "¿Qué canción cantas a todo pulmón a solas?",
-    "¿Cuál es el cumplido que más te ha gustado recibir?",
-    "¿Qué cosa del pasado te gustaría repetir?",
-    "¿Qué animal te gustaría ser por un día?",
-    "¿Cuál es tu broma favorita?",
-    "¿Qué es lo primero que haces al despertar?",
-    "¿Qué olor te recuerda a tu infancia?",
-    "¿Qué serie podrías ver una y otra vez?",
-    "¿Cuál es tu frase favorita?",
-    "¿Qué comida te recuerda a casa?",
-    "¿Qué sueño tienes que aún no has cumplido?",
-    "¿Qué defecto tuyo aceptas con humor?",
-    "¿Cuál fue el mejor día de tu semana?",
-    "¿Qué cosa te pone de mal humor al instante?",
-    "¿Si pudieras cenar con alguien famoso, con quién sería?",
-];
-
-const RETOS: &[&str] = &[
-    "Canta el coro de tu canción favorita en el chat (sin audio).",
-    "Escribe un cumplido al azar para la última persona que habló.",
-    "Cambia tu apodo por algo divertido durante 5 minutos.",
-    "Cuenta un chiste malo ahora mismo.",
-    "Habla solo con emojis por los próximos 3 mensajes.",
-    "Escribe 5 palabras que empiecen por la última letra de tu nombre.",
-    "Imita a un personaje de película con un mensaje corto.",
-    "Haz una lista de 3 cosas que te hacen feliz.",
-    "Escribe un mini poema de 4 líneas sobre el chat.",
-    "Saluda al canal como si fueras un presentador de TV.",
-    "Explica tu día usando solo 3 emojis.",
-    "Escribe el nombre de 5 animales en 10 segundos.",
-    "Haz un cumplido a todos los que hablaron hoy.",
-    "Cuenta una anécdota vergonzosa en una sola frase.",
-    "Escribe una frase motivadora inventada por ti.",
-    "Describe el servidor con 3 adjetivos divertidos.",
-    "Responde las próximas 2 preguntas con solo sí o no.",
-    "Inventa un nombre raro para un producto cualquiera.",
-    "Escribe 3 razones por las que el café es mejor que el té (o al revés).",
-    "Dibuja algo con emojis y que los demás adivinen.",
-    "Habla como un pirata durante 3 mensajes.",
-    "Escribe 10 cosas que no puedes hacer un lunes por la mañana.",
-    "Haz una lista de 3 películas que recomendarías sin explicar por qué.",
-    "Escribe tu nombre al revés y.di que suena mejor así.",
-    "Crea un apodo gracioso para ti mismo y úsalo un mensaje.",
-    "Cuenta un chiste malo de animales.",
-    "Escribe una frase usando solo palabras de una sílaba.",
-    "Describe tu comida favorita como si fuera un cómic.",
-    "Haz tres preguntas curiosas a la persona a tu derecha.",
-    "Escribe un titular de periódico sobre algo aburrido del chat.",
-    "Imita el estilo de un presentador de noticias durante un mensaje.",
-    "Escribe 5 cosas que llevarías a una isla desierta.",
 ];
 
 const TRIVIA_QUESTIONS: &[(&str, &[&str])] = &[
@@ -1697,6 +1594,9 @@ pub async fn uno(
     ctx: crate::discord::Context<'_>,
     #[description = "Oponente"] #[description_localized("es-ES", "Oponente")] oponente: serenity::Member,
 ) -> Result<()> {
+    if !channel_allowed(ctx, "uno").await? {
+        return Ok(());
+    }
     if oponente.user.bot || oponente.user.id == ctx.author().id {
         return responses::reply_ephemeral(ctx, "❌ Elige a otro usuario.").await;
     }
@@ -1739,21 +1639,27 @@ pub async fn uno(
             ))
     };
     let build_components = |hand: &[UnoCard]| -> Vec<serenity::CreateActionRow> {
-        let mut buttons: Vec<serenity::CreateButton> = hand
-            .iter()
-            .enumerate()
-            .map(|(index, card)| {
+        let mut rows: Vec<serenity::CreateActionRow> = Vec::new();
+        let mut row: Vec<serenity::CreateButton> = Vec::new();
+        for (index, card) in hand.iter().enumerate() {
+            row.push(
                 serenity::CreateButton::new(format!("uno:{index}"))
                     .label(format!("{} {}", UNO_EMOJIS[card.color], card.number))
-                    .style(serenity::ButtonStyle::Primary)
-            })
-            .collect();
-        buttons.push(
+                    .style(serenity::ButtonStyle::Primary),
+            );
+            if row.len() == 5 {
+                rows.push(serenity::CreateActionRow::Buttons(std::mem::take(&mut row)));
+            }
+        }
+        row.push(
             serenity::CreateButton::new("uno:draw")
                 .label("🃏 Robar")
                 .style(serenity::ButtonStyle::Secondary),
         );
-        vec![serenity::CreateActionRow::Buttons(buttons)]
+        if !row.is_empty() {
+            rows.push(serenity::CreateActionRow::Buttons(row));
+        }
+        rows
     };
 
     let message = ctx
@@ -1774,6 +1680,27 @@ pub async fn uno(
             .message_id(message_id)
             .timeout(Duration::from_secs(300));
         let Some(interaction) = collector.next().await else {
+            let _ = ctx
+                .http()
+                .edit_message(
+                    ctx.channel_id(),
+                    message_id,
+                    &serenity::EditMessage::new()
+                        .embed(
+                            responses::embed_colored(
+                                "⏰ Tiempo agotado",
+                                responses::colors::WARNING,
+                            )
+                            .description(format!(
+                                "La partida entre {} y {} terminó por inactividad.",
+                                ids[0].mention(),
+                                ids[1].mention()
+                            )),
+                        )
+                        .components(vec![]),
+                    Vec::new(),
+                )
+                .await;
             break;
         };
         if interaction.user.id != ids[turn] {
@@ -1870,7 +1797,6 @@ pub fn command_tree() -> Vec<poise::Command<Data, crate::error::BotError>> {
         ahorcado_chat(),
         palabra(),
         palabra_chat(),
-        verdad_reto(),
         trivia(),
         uno(),
         meme(),

@@ -152,7 +152,6 @@ pub fn help_embed_page(
                 ("👥 ahorcado_chat", "Ahorcado en grupo", "/ahorcado_chat"),
                 ("🔤 palabra", "Adivina la palabra", "/palabra"),
                 ("👥 palabra_chat", "Adivina palabras en el chat", "/palabra_chat [rondas]"),
-                ("🎯 verdad_reto", "Verdad o reto", "/verdad_reto [@usuario] [verdad|reto]"),
                 ("🧠 trivia", "Trivia general en grupo", "/trivia"),
                 ("🃏 uno", "UNO simplificado a dos jugadores", "/uno <oponente>"),
                 ("🎭 meme", "Meme aleatorio", "/meme"),
