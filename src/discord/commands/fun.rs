@@ -739,53 +739,7 @@ pub async fn ahorcado(ctx: crate::discord::Context<'_>) -> Result<()> {
     if !channel_allowed(ctx, "ahorcado").await? {
         return Ok(());
     }
-    const WORDS: &[&str] = &[
-        "PYTHON",
-        "DISCORD",
-        "PROGRAMAR",
-        "COMPUTADORA",
-        "VIDEOJUEGO",
-        "INTERNET",
-        "SERVIDOR",
-        "CODIGO",
-        "DESARROLLAR",
-        "SOFTWARE",
-        "APLICACION",
-        "WEBSITE",
-        "ALGORITMO",
-        "FUNCION",
-        "VARIABLE",
-        "ELEFANTE",
-        "JIRAFA",
-        "COCODRILO",
-        "MARIPOSA",
-        "DELFIN",
-        "PINGUINO",
-        "TORTUGA",
-        "TIGRE",
-        "KOALA",
-        "CANGURO",
-        "BIBLIOTECA",
-        "MONTAÑA",
-        "OCEANO",
-        "CASTILLO",
-        "VEHICULO",
-        "TELESCOPIO",
-        "DINOSAURIO",
-        "GALAXIA",
-        "PLANETA",
-        "VOLCAN",
-        "CHOCOLATE",
-        "HAMBURGUESA",
-        "PIZZA",
-        "HELADO",
-        "LIMONADA",
-        "AVENTURA",
-        "MISTERIO",
-        "AMISTAD",
-        "LIBERTAD",
-        "IMAGINACION",
-    ];
+    const WORDS: &[&str] = AHORCADO_WORDS;
     const HANGMAN: [&str; 7] = [
         "```\n      ╔══════╗\n      ║      ║\n      ║      \n      ║      \n      ║      \n      ║      \n    ══════════\n```",
         "```\n      ╔══════╗\n      ║      ║\n      ║      😵\n      ║      \n      ║      \n      ║      \n    ══════════\n```",
@@ -896,128 +850,7 @@ pub async fn palabra(ctx: crate::discord::Context<'_>) -> Result<()> {
     if !channel_allowed(ctx, "palabra").await? {
         return Ok(());
     }
-    const WORDS: &[(&str, &[&str])] = &[
-        (
-            "ELEFANTE",
-            &[
-                "🐘 Animal grande con trompa",
-                "🦴 Tiene colmillos de marfil",
-                "🌍 Vive en África y Asia",
-            ],
-        ),
-        (
-            "PIZZA",
-            &[
-                "🍕 Comida italiana redonda",
-                "🧀 Lleva queso derretido",
-                "🍅 Se hace con masa y tomate",
-            ],
-        ),
-        (
-            "GUITARRA",
-            &[
-                "🎸 Instrumento musical",
-                "🎵 Tiene 6 cuerdas",
-                "🎤 Se usa en rock y pop",
-            ],
-        ),
-        (
-            "OCEANO",
-            &[
-                "🌊 Masa de agua salada",
-                "🐟 Hogar de peces y ballenas",
-                "🏖️ Rodea los continentes",
-            ],
-        ),
-        (
-            "COMPUTADORA",
-            &[
-                "💻 Máquina electrónica",
-                "⌨️ Se usa con teclado y mouse",
-                "💾 Procesa información",
-            ],
-        ),
-        (
-            "DINOSAURIO",
-            &[
-                "🦕 Reptil extinto",
-                "🦴 Vivió hace millones de años",
-                "🎬 Sale en Jurassic Park",
-            ],
-        ),
-        (
-            "CHOCOLATE",
-            &[
-                "🍫 Dulce de color marrón",
-                "🌰 Se hace del cacao",
-                "❤️ Regalo romántico común",
-            ],
-        ),
-        (
-            "TELEFONO",
-            &[
-                "📱 Dispositivo de comunicación",
-                "📞 Se usa para llamar",
-                "📲 Puede ser móvil",
-            ],
-        ),
-        (
-            "MARIPOSA",
-            &[
-                "🦋 Insecto que vuela",
-                "🌸 Le gustan las flores",
-                "🐛 Antes era oruga",
-            ],
-        ),
-        (
-            "VOLCAN",
-            &[
-                "🌋 Montaña que erupciona",
-                "🔥 Expulsa lava caliente",
-                "💨 Puede ser muy peligroso",
-            ],
-        ),
-        (
-            "RAINBOW",
-            &[
-                "🌈 Arco de colores",
-                "☔ Aparece después de la lluvia",
-                "🎨 Tiene 7 colores principales",
-            ],
-        ),
-        (
-            "CASTILLO",
-            &[
-                "🏰 Construcción medieval",
-                "👑 Hogar de reyes y reinas",
-                "🛡️ Tiene torres y murallas",
-            ],
-        ),
-        (
-            "UNICORNIO",
-            &[
-                "🦄 Criatura mágica",
-                "✨ Tiene un cuerno en la frente",
-                "🌈 Aparece en cuentos de hadas",
-            ],
-        ),
-        (
-            "COHETE",
-            &[
-                "🚀 Vehículo espacial",
-                "⭐ Viaja al espacio",
-                "🛸 Usa combustible para volar",
-            ],
-        ),
-        (
-            "BIBLIOTECA",
-            &[
-                "📚 Lugar lleno de libros",
-                "🤫 Hay que estar en silencio",
-                "📖 Se puede leer y estudiar",
-            ],
-        ),
-    ];
+    const WORDS: &[(&str, &[&str])] = GENERAL_WORDS;
     let (word, hints) = WORDS[rand::thread_rng().gen_range(0..WORDS.len())];
     let mut attempts = 3;
     let mut hint_index = 0usize;
@@ -1092,6 +925,7 @@ pub async fn verdad_reto(
     #[description = "Usuario al que quieres retar"] #[description_localized("es-ES", "Usuario al que quieres retar")] usuario: Option<
         serenity::Member,
     >,
+    #[description = "Elige: verdad, reto o aleatorio"] #[description_localized("es-ES", "Elige: verdad, reto o aleatorio")] tipo: Option<String>,
 ) -> Result<()> {
     if !channel_allowed(ctx, "verdad_reto").await? {
         return Ok(());
@@ -1099,21 +933,13 @@ pub async fn verdad_reto(
     let target = usuario
         .map(|m| m.mention().to_string())
         .unwrap_or_else(|| ctx.author().mention().to_string());
-    let truths = [
-        "¿Cuál ha sido tu mayor vergüenza en público?",
-        "¿Qué hábito raro tienes que casi nadie conoce?",
-        "¿Qué es lo más infantil que sigues haciendo?",
-        "¿Qué mentira has dicho que más te pesa?",
-        "¿Qué secreto absurdo guardas desde hace años?",
-    ];
-    let dares = [
-        "Canta el coro de tu canción favorita en el chat (sin audio).",
-        "Escribe un cumplido al azar para la última persona que habló.",
-        "Cambia tu apodo por algo divertido durante 5 minutos.",
-        "Cuenta un chiste malo ahora mismo.",
-        "Habla solo con emojis por los próximos 3 mensajes.",
-    ];
-    let is_truth = rand::thread_rng().gen_bool(0.5);
+    let truths = VERDADES;
+    let dares = RETOS;
+    let is_truth = match tipo.as_deref().map(|t| t.to_lowercase()) {
+        Some(t) if t.starts_with("ver") => true,
+        Some(t) if t.starts_with("ret") || t == "dare" => false,
+        _ => rand::thread_rng().gen_bool(0.5),
+    };
     let prompt = if is_truth {
         truths[rand::thread_rng().gen_range(0..truths.len())]
     } else {
@@ -1149,6 +975,860 @@ pub async fn meme(ctx: crate::discord::Context<'_>) -> Result<()> {
     responses::reply_embed(ctx, embed).await
 }
 
+// Banco general de palabras con pistas. Sin temas de programación.
+const GENERAL_WORDS: &[(&str, &[&str])] = &[
+    ("ELEFANTE", &["🐘 Animal muy grande con trompa", "🌍 Vive en África y Asia", "🦴 Tiene colmillos de marfil"]),
+    ("JIRAFA", &["🦒 Animal alto con cuello largo", "🌿 Come hojas de los árboles", "🇦🇫 Vive en sabanas africanas"]),
+    ("COCODRILO", &["🐊 Reptil con cola larga", "💧 Vive en ríos y pantanos", "🦷 Tiene dientes afilados"]),
+    ("DELFIN", &["🐬 Mamífero marino muy inteligente", "🎯 Usa ecolocalización", "🤝 Suele nadar en grupos"]),
+    ("PINGUINO", &["🐧 Ave que no vuela", "❄️ Vive en lugares fríos", "🐟 Come peces"]),
+    ("TORTUGA", &["🐢 Animal con caparazón", "🐌 Se mueve despacio", "🥚 Pone huevos en arena"]),
+    ("TIGRE", &["🐯 Felino con rayas", "🌲 Vive en bosques y selvas", "👑 Es el rey de los animales en algunas culturas"]),
+    ("KOALA", &["🐨 Animal australiano muy tranquilo", "🌳 Vive en eucaliptos", "💤 Duerme muchas horas"]),
+    ("CANGURO", &["🦘 Animal australiano que salta", "👶 Lleva a su cría en una bolsa", "🌾 Come hierba"]),
+    ("MARIPOSA", &["🦋 Insecto con alas coloridas", "🌸 Le gustan las flores", "🐛 Antes fue oruga"]),
+    ("ABEJA", &["🐝 Insecto que hace miel", "🌼 Poliniza las flores", "🏠 Vive en colmenas"]),
+    ("LEON", &["🦁 Felino conocido como el rey de la selva", "🌍 Vive en África", "🦁 Los machos tienen melena"]),
+    ("OSO", &["🐻 Mamífero grande y peludo", "🍯 Le gusta la miel", "❄️ Algunos hiberman"]),
+    ("LOBO", &["🐺 Animal salvaje que vive en manada", "🌙 Aulla de noche", "🐑 Es pariente del perro"]),
+    ("CABALLO", &["🐎 Animal usado para montar", "🌾 Come heno", "🏇 Puede correr muy rápido"]),
+    ("GATO", &["🐱 Mascota doméstica muy independiente", "🐟 Le gusta el pescado", "😺 Maúlla"]),
+    ("PERRO", &["🐶 Mejor amigo del humano", "🦴 Le gusta masticar huesos", "🐕 Ladra"]),
+    ("PIZZA", &["🍕 Comida italiana redonda", "🧀 Lleva queso derretido", "🍅 Se hace con masa y tomate"]),
+    ("CHOCOLATE", &["🍫 Dulce marrón hecho de cacao", "🌰 Se obtiene de las semillas del cacao", "🎁 Es un regalo común"]),
+    ("HAMBURGUESA", &["🍔 Comida rápida con pan y carne", "🥬 Lleva lechuga y tomate", "🧀 Puede llevar queso"]),
+    ("HELADO", &["🍦 Postre frío y dulce", "☀️ Se come mucho en verano", "🥛 Se hace con leche o crema"]),
+    ("TACO", &["🌮 Comida mexicana", "🫓 Se hace con tortilla", "🌶️ Puede llevar salsa picante"]),
+    ("SUSHI", &["🍣 Comida japonesa de arroz y pescado", "🥢 Se come con palillos", "🐟 El pescado suele ser crudo"]),
+    ("PAELLA", &["🥘 Plato español de arroz", "🦐 Lleva mariscos", "🍳 Se cocina en una sartén grande"]),
+    ("MANZANA", &["🍎 Fruta redonda y crujiente", "🌳 Crece en un árbol", "🥧 Se usa en tartas"]),
+    ("PLATANO", &["🍌 Fruta amarilla", "🌴 Crece en climas cálidos", "🍹 Se usa en batidos"]),
+    ("FRESA", &["🍓 Fruta roja con semillas", "🍰 Se usa en postres", "🌱 Crece en plantas bajas"]),
+    ("LIMON", &["🍋 Fruta amarilla y ácida", "🥤 Se exprime para hacer limonada", "🌳 Crece en árboles"]),
+    ("SANDIA", &["🍉 Fruta grande y roja por dentro", "☀️ Se come en verano", "🌱 Tiene semillas negras"]),
+    ("UVA", &["🍇 Fruta pequeña en racimos", "🍷 Se usa para hacer vino", "🍬 Puede ser pasa al secarse"]),
+    ("CAFE", &["☕ Bebida marrón y aromática", "🌱 Se hace con granos tostados", "😴 Ayuda a despertarse"]),
+    ("TE", &["🍵 Bebida caliente de hojas", "🇨🇳 Es muy popular en Asia", "🍯 Se puede endulzar con miel"]),
+    ("AGUA", &["💧 Líquido transparente y vital", "🌊 Forma ríos y mares", "🥤 Se bebe todos los días"]),
+    ("OCEANO", &["🌊 Masa enorme de agua salada", "🐟 Hogar de peces y ballenas", "🏖️ Rodea los continentes"]),
+    ("MONTAÑA", &["⛰️ Elevación grande de la tierra", "🏔️ Puede tener nieve en la cima", "🥾 Se puede escalar"]),
+    ("VOLCAN", &["🌋 Montaña que erupciona", "🔥 Expulsa lava caliente", "💨 Puede ser peligroso"]),
+    ("RIO", &["🏞️ Corriente de agua que fluye", "🌉 Se puede cruzar con puentes", "🐟 Hogar de peces"]),
+    ("BOSQUE", &["🌲 Lugar lleno de árboles", "🐦 Viven muchos animales", "🍃 Es verde y fresco"]),
+    ("DESIERTO", &["🏜️ Lugar muy seco y arenoso", "🌡️ Hace mucho calor de día", "🐪 Viven camelos"]),
+    ("PLAYA", &["🏖️ Lugar de arena junto al mar", "🌊 Se puede nadir cerca", "☀️ Ideal para el sol"]),
+    ("CIUDAD", &["🏙️ Lugar con muchas calles y edificios", "🚗 Hay mucho tráfico", "🏢 Viven muchas personas"]),
+    ("PUEBLO", &["🏘️ Lugar pequeño y tranquilo", "🌾 Suele estar en el campo", "🔔 Tiene plaza e iglesia"]),
+    ("CASTILLO", &["🏰 Construcción medieval", "👑 Hogar de reyes y reinas", "🛡️ Tiene torres y murallas"]),
+    ("PUENTE", &["🌉 Construcción para cruzar un río", "🚗 Permite pasar de un lado a otro", "🏛️ Puede ser de piedra o acero"]),
+    ("FARO", &["🗼 Torre que guía a los barcos", "💡 Tiene una luz muy potente", "🌊 Se construye en la costa"]),
+    ("MOLINO", &["🏚️ Construcción que muele grano", "🌬️ Antes usaba viento", "🌾 Se usa para harina"]),
+    ("AVION", &["✈️ Vehículo que vuela", "🛫 Despega desde aeropuertos", "🌍 Une países lejanos"]),
+    ("BARCO", &["🚢 Vehículo que navega en el agua", "⚓ Se ancla en el puerto", "🌊 Puede ser muy grande"]),
+    ("TREN", &["🚆 Vehículo que va por raíles", "🚉 Para en estaciones", "🛤️ Puede llevar many pasajeros"]),
+    ("BICICLETA", &["🚲 Vehículo con dos ruedas", "🦵 Se mueve con pedales", "🌍 Es ecológica"]),
+    ("COHETE", &["🚀 Vehículo espacial", "⭐ Viaja al espacio", "🌕 Puede ir a la Luna"]),
+    ("LUNA", &["🌕 Satélite de la Tierra", "🌙 Cambia de forma cada noche", "🌊 Influye en las mareas"]),
+    ("SOL", &["☀️ Estrella que ilumina la Tierra", "🌡️ Da calor", "🌅 Sale por el este"]),
+    ("ESTRELLA", &["⭐ Brilla en el cielo nocturno", "🌌 Hay millones en la galaxia", "✨ Se usa para pedir deseos"]),
+    ("ARCOIRIS", &["🌈 Arco de colores en el cielo", "☔ Aparece tras la lluvia", "🎨 Tiene varios colores"]),
+    ("NUBE", &["☁️ Masa blanca en el cielo", "🌧️ Puede traer lluvia", "☀️ A veces tapa el sol"]),
+    ("TRUENO", &["⛈️ Ruido fuerte durante las tormentas", "⚡ Se produce con relámpagos", "🌧️ Anuncia lluvia"]),
+    ("GUITARRA", &["🎸 Instrumento musical de seis cuerdas", "🎵 Se toca con los dedos o una púa", "🎤 Se usa en muchas canciones"]),
+    ("PIANO", &["🎹 Instrumento de teclas", "🎼 Tiene muchas teclas negras y blancas", "🎻 Se usa en conciertos"]),
+    ("TAMBOR", &["🥁 Instrumento de percusión", "🎶 Se golpea con baquetas", "🎉 Marca el ritmo"]),
+    ("LIBRO", &["📖 Objeto con páginas para leer", "📚 Se guarda en bibliotecas", "✍️ Cuenta historias"]),
+    ("BIBLIOTECA", &["📚 Lugar lleno de libros", "🤫 Suele ser silencioso", "📖 Se puede estudiar allí"]),
+    ("ESCUELA", &["🏫 Lugar donde se aprende", "👩‍🏫 Hay profesores", "📚 Se va de lunes a viernes"]),
+    ("HOSPITAL", &["🏥 Lugar donde cuidan a los enfermos", "👩‍⚕️ Trabajan médicos y enfermeras", "🚑 Tiene ambulancias"]),
+    ("MERCADO", &["🛒 Lugar donde se compra comida", "🍎 Hay frutas y verduras", "💰 Se paga con dinero"]),
+    ("RESTAURANTE", &["🍽️ Lugar donde se come fuera de casa", "👨‍🍳 Hay cocineros", "📋 Tiene un menú"]),
+    ("CINE", &["🎬 Lugar donde se ven películas", "🍿 Se come palomitas", "🎥 Tiene pantalla grande"]),
+    ("TEATRO", &["🎭 Lugar donde se hacen obras", "🎤 Hay actores en el escenario", "🪑 El público se sienta"]),
+    ("MUSEO", &["🏛️ Lugar con exposiciones", "🖼️ Muestra arte e historia", "🤫 Se visita en silencio"]),
+    ("PARQUE", &["🌳 Lugar verde con árboles", "🛝 Hay columpios", "🚶 Se puede pasear"]),
+    ("FESTIVAL", &["🎉 Celebración con música y comida", "🎶 Hay conciertos", "🎊 Se hace una vez al año"]),
+    ("CUMPLEAÑOS", &["🎂 Se celebra el día que naciste", "🕯️ Hay una tarta con velas", "🎁 Se reciben regalos"]),
+    ("NAVIDAD", &["🎄 Se celebra en diciembre", "🎅 Santa Claus reparte regalos", "⭐ Tiene estrellas y luces"]),
+    ("AMISTAD", &["🤝 Relación entre amigos", "💛 Se basa en confianza", "👫 Se comparte tiempo"]),
+    ("FAMILIA", &["👨‍👩‍👧‍👦 Grupo de personas unidas", "🏠 Viven o se reúnen en casa", "❤️ Se quieren entre sí"]),
+    ("AMOR", &["❤️ Sentimiento de cariño profundo", "💐 Se expresa con flores y palabras", "💍 Puede terminar en boda"]),
+    ("SUEÑO", &["💤 Lo que ocurre al dormir", "🌙 Ocurre de noche", "😴 Puede ser feliz o pesadilla"]),
+    ("RECETA", &["📋 Instrucciones para cocinar", "🥣 Indica ingredientes", "🍳 Se sigue paso a paso"]),
+    ("VIAJE", &["🧳 Se hace al ir a otro lugar", "🗺️ Puede ser corto o largo", "📸 Se toman fotos"]),
+    ("MAPA", &["🗺️ Dibujo de un lugar", "🧭 Ayuda a orientarse", "🌍 Muestra países y ciudades"]),
+    ("RELOJ", &["⌚ Objeto para ver la hora", "🕐 Tiene agujas o números", "⏰ Se usa para no llegar tarde"]),
+    ("LLAVE", &["🔑 Objeto para abrir puertas", "🔒 Se usa con cerraduras", "🏠 Se lleva en el bolsillo"]),
+    ("PARAGUAS", &["☂️ Objeto para protegerse de la lluvia", "🌧️ Se abre cuando llueve", "💧 Evita mojarse"]),
+    ("ABANICO", &["🪭 Objeto para dar aire", "🌡️ Se usa cuando hace calor", "🎌 Es típico de Japón"]),
+    ("CAMARA", &["📷 Objeto para tomar fotos", "📸 Guarda recuerdos", "🎞️ Puede ser digital"]),
+    ("TELEFONO", &["📱 Dispositivo para comunicarse", "📞 Se usa para llamar", "💬 Sirve para enviar mensajes"]),
+    ("RADIO", &["📻 Dispositivo que transmite sonido", "🎵 Se escucha música", "📰 Da noticias"]),
+];
+
+const AHORCADO_WORDS: &[&str] = &[
+    "ELEFANTE", "JIRAFA", "COCODRILO", "DELFIN", "PINGUINO", "TORTUGA", "TIGRE", "KOALA",
+    "CANGURO", "MARIPOSA", "ABEJA", "LEON", "OSO", "LOBO", "CABALLO", "GATO", "PERRO",
+    "PIZZA", "CHOCOLATE", "HAMBURGUESA", "HELADO", "TACO", "SUSHI", "PAELLA", "MANZANA",
+    "PLATANO", "FRESA", "LIMON", "SANDIA", "UVA", "CAFE", "TE", "AGUA", "OCEANO", "MONTAÑA",
+    "VOLCAN", "RIO", "BOSQUE", "DESIERTO", "PLAYA", "CIUDAD", "PUEBLO", "CASTILLO", "PUENTE",
+    "FARO", "MOLINO", "AVION", "BARCO", "TREN", "BICICLETA", "COHETE", "LUNA", "SOL",
+    "ESTRELLA", "ARCOIRIS", "NUBE", "TRUENO", "GUITARRA", "PIANO", "TAMBOR", "LIBRO",
+    "BIBLIOTECA", "ESCUELA", "HOSPITAL", "MERCADO", "RESTAURANTE", "CINE", "TEATRO", "MUSEO",
+    "PARQUE", "FESTIVAL", "CUMPLEAÑOS", "NAVIDAD", "AMISTAD", "FAMILIA", "AMOR", "SUEÑO",
+    "RECETA", "VIAJE", "MAPA", "RELOJ", "LLAVE", "PARAGUAS", "ABANICO", "CAMARA", "TELEFONO",
+    "RADIO",
+];
+
+const VERDADES: &[&str] = &[
+    "¿Cuál ha sido tu mayor vergüenza en público?",
+    "¿Qué hábito raro tienes que casi nadie conoce?",
+    "¿Qué es lo más infantil que sigues haciendo?",
+    "¿Qué mentira has dicho que más te pesa?",
+    "¿Qué secreto absurdo guardas desde hace años?",
+    "¿Cuál es tu canción favorita que nadie esperaría?",
+    "¿Qué comida odias pero todo el mundo ama?",
+    "¿Cuál fue tu primer trabajo o primera responsabilidad?",
+    "¿Qué película has visto más veces?",
+    "¿Qué superpoder te gustaría tener y por qué?",
+    "¿Cuál es tu lugar favorito del mundo?",
+    "¿Qué cosa te hace reír siempre sin fallar?",
+    "¿Cuál es tu mayor miedo aunque parezca tonto?",
+    "¿Qué regalo recuerdas con más cariño?",
+    "¿Qué haces cuando estás nervioso?",
+    "¿Cuál es tu afición más extraña?",
+    "¿Qué persona te ha influido más en la vida?",
+    "¿Qué canción cantas a todo pulmón a solas?",
+    "¿Cuál es el cumplido que más te ha gustado recibir?",
+    "¿Qué cosa del pasado te gustaría repetir?",
+    "¿Qué animal te gustaría ser por un día?",
+    "¿Cuál es tu broma favorita?",
+    "¿Qué es lo primero que haces al despertar?",
+    "¿Qué olor te recuerda a tu infancia?",
+    "¿Qué serie podrías ver una y otra vez?",
+    "¿Cuál es tu frase favorita?",
+    "¿Qué comida te recuerda a casa?",
+    "¿Qué sueño tienes que aún no has cumplido?",
+    "¿Qué defecto tuyo aceptas con humor?",
+    "¿Cuál fue el mejor día de tu semana?",
+    "¿Qué cosa te pone de mal humor al instante?",
+    "¿Si pudieras cenar con alguien famoso, con quién sería?",
+];
+
+const RETOS: &[&str] = &[
+    "Canta el coro de tu canción favorita en el chat (sin audio).",
+    "Escribe un cumplido al azar para la última persona que habló.",
+    "Cambia tu apodo por algo divertido durante 5 minutos.",
+    "Cuenta un chiste malo ahora mismo.",
+    "Habla solo con emojis por los próximos 3 mensajes.",
+    "Escribe 5 palabras que empiecen por la última letra de tu nombre.",
+    "Imita a un personaje de película con un mensaje corto.",
+    "Haz una lista de 3 cosas que te hacen feliz.",
+    "Escribe un mini poema de 4 líneas sobre el chat.",
+    "Saluda al canal como si fueras un presentador de TV.",
+    "Explica tu día usando solo 3 emojis.",
+    "Escribe el nombre de 5 animales en 10 segundos.",
+    "Haz un cumplido a todos los que hablaron hoy.",
+    "Cuenta una anécdota vergonzosa en una sola frase.",
+    "Escribe una frase motivadora inventada por ti.",
+    "Describe el servidor con 3 adjetivos divertidos.",
+    "Responde las próximas 2 preguntas con solo sí o no.",
+    "Inventa un nombre raro para un producto cualquiera.",
+    "Escribe 3 razones por las que el café es mejor que el té (o al revés).",
+    "Dibuja algo con emojis y que los demás adivinen.",
+    "Habla como un pirata durante 3 mensajes.",
+    "Escribe 10 cosas que no puedes hacer un lunes por la mañana.",
+    "Haz una lista de 3 películas que recomendarías sin explicar por qué.",
+    "Escribe tu nombre al revés y.di que suena mejor así.",
+    "Crea un apodo gracioso para ti mismo y úsalo un mensaje.",
+    "Cuenta un chiste malo de animales.",
+    "Escribe una frase usando solo palabras de una sílaba.",
+    "Describe tu comida favorita como si fuera un cómic.",
+    "Haz tres preguntas curiosas a la persona a tu derecha.",
+    "Escribe un titular de periódico sobre algo aburrido del chat.",
+    "Imita el estilo de un presentador de noticias durante un mensaje.",
+    "Escribe 5 cosas que llevarías a una isla desierta.",
+];
+
+const TRIVIA_QUESTIONS: &[(&str, &[&str])] = &[
+    ("¿Cuál es el planeta más grande del sistema solar?", &["jupiter", "júpiter"]),
+    ("¿Cuál es el río más largo del mundo?", &["amazonas", "nilo"]),
+    ("¿En qué año llegó el hombre a la Luna?", &["1969"]),
+    ("¿Cuál es el océano más grande?", &["pacifico", "pacífico"]),
+    ("¿Cómo se llama el satélite de la Tierra?", &["luna"]),
+    ("¿Cuál es el animal más grande del mundo?", &["ballena azul", "ballena"]),
+    ("¿Cuántos colores tiene el arcoíris?", &["7", "siete"]),
+    ("¿Cuál es la capital de Francia?", &["paris", "parís"]),
+    ("¿Cuál es la capital de Japón?", &["tokio", "tokyo"]),
+    ("¿Cuál es la capital de México?", &["ciudad de mexico", "ciudad de méxico", "cdmx"]),
+    ("¿Qué instrumento tiene 88 teclas?", &["piano"]),
+    ("¿Cuál es la bebida más consumida del mundo después del agua?", &["te", "té"]),
+    ("¿Qué día viene después del martes?", &["miercoles", "miércoles"]),
+    ("¿Cuál es la estación más fría del año?", &["invierno"]),
+    ("¿Cómo se dice 'hola' en inglés?", &["hello", "hi"]),
+    ("¿Cuál es el número pi aproximado con dos decimales?", &["3.14", "3,14"]),
+    ("¿Cuál es el continente más pequeño?", &["oceania", "oceanía"]),
+    ("¿Qué gas respiramos para vivir?", &["oxigeno", "oxígeno"]),
+    ("¿Cuál es la montaña más alta del mundo?", &["everest"]),
+    ("¿Qué animal es conocido como el rey de la selva?", &["leon", "león"]),
+    ("¿Cuándo se celebra Navidad?", &["25 de diciembre", "diciembre"]),
+    ("¿Cuál es el nombre del famoso cuadro de Leonardo da Vinci?", &["la mona lisa", "mona lisa", "gioconda"]),
+    ("¿Cómo se llama el autor de Don Quijote?", &["cervantes", "miguel de cervantes"]),
+    ("¿Cuál es el deporte más popular del mundo?", &["futbol", "fútbol"]),
+    ("¿Cuántos jugadores tiene un equipo de fútbol en el campo?", &["11", "once"]),
+    ("¿Qué huele a campo recién cortado?", &["hierba", "pasto"]),
+    ("¿Cuál es la fruta que se dice que mantiene alejado al médico?", &["manzana"]),
+    ("¿Cómo se llama la estrella más cercana a la Tierra?", &["sol"]),
+    ("¿Cuántos días tiene febrero en un año bisiesto?", &["29"]),
+    ("¿Cuál es el color que resulta de mezclar rojo y amarillo?", &["naranja", "anaranjado"]),
+    ("¿Cómo se llama el famoso detective de Sherlock Holmes?", &["sherlock", "sherlock holmes", "holmes"]),
+    ("¿Qué animal duerme más horas al día?", &["koala", "oso perezoso", "perezoso"]),
+];
+
+fn normalize_answer(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .filter_map(|c| match c {
+            'á' | 'à' | 'ä' | 'â' | 'ã' => Some('a'),
+            'é' | 'è' | 'ë' | 'ê' => Some('e'),
+            'í' | 'ì' | 'ï' | 'î' => Some('i'),
+            'ó' | 'ò' | 'ö' | 'ô' | 'õ' => Some('o'),
+            'ú' | 'ù' | 'ü' | 'û' => Some('u'),
+            'ñ' => Some('n'),
+            'ç' => Some('c'),
+            c if c.is_alphanumeric() => Some(c),
+            _ => None,
+        })
+        .collect()
+}
+
+fn scoreboard(scores: &std::collections::HashMap<serenity::UserId, i32>) -> String {
+    let mut rows: Vec<_> = scores.iter().collect();
+    rows.sort_by(|a, b| b.1.cmp(a.1));
+    if rows.is_empty() {
+        return "Nadie consiguió puntos.".to_string();
+    }
+    rows.iter()
+        .take(5)
+        .map(|(id, points)| format!("<@{id}> — {points} puntos"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Adivina la palabra en el chat: 60 segundos por palabra y todos pueden participar
+#[poise::command(
+    slash_command,
+    prefix_command,
+    aliases("palabras", "wordchat"),
+    user_cooldown = 30,
+    category = "Diversión",
+    description_localized("es-ES", "Adivina palabras en el chat con todos")
+)]
+pub async fn palabra_chat(
+    ctx: crate::discord::Context<'_>,
+    #[description = "Rondas, entre 1 y 10"] #[description_localized("es-ES", "Rondas, entre 1 y 10")] rondas: Option<u8>,
+) -> Result<()> {
+    if !channel_allowed(ctx, "palabra_chat").await? {
+        return Ok(());
+    }
+    let rounds = rondas.unwrap_or(5).clamp(1, 10);
+    let mut scores: std::collections::HashMap<serenity::UserId, i32> = std::collections::HashMap::new();
+
+    for round in 1..=rounds {
+        let (word, hints) = GENERAL_WORDS[rand::thread_rng().gen_range(0..GENERAL_WORDS.len())];
+        let masked = word.chars().map(|_| "\\_").collect::<Vec<_>>().join(" ");
+        let embed = responses::embed_colored("🔤 Adivina la Palabra", responses::PRIMARY_COLOR)
+            .description(format!(
+                "**Ronda {round}/{rounds}**\n\n**Palabra**: {masked}\n**Longitud**: {} letras",
+                word.chars().count()
+            ))
+            .field("💡 Pista", hints[0], false)
+            .footer(serenity::CreateEmbedFooter::new("Tienes 60 segundos. ¡Puede adivinar cualquiera!"));
+        responses::reply_embed(ctx, embed).await?;
+
+        let collector = ctx
+            .channel_id()
+            .await_reply(ctx.serenity_context().shard.clone())
+            .timeout(Duration::from_secs(60));
+        let mut solved = false;
+        while let Some(message) = collector.next().await {
+            if message.author.bot {
+                continue;
+            }
+            if normalize_answer(&message.content) == normalize_answer(word) {
+                let entry = scores.entry(message.author.id).or_insert(0);
+                *entry += 10;
+                responses::reply_embed(
+                    ctx,
+                    responses::embed_colored("🎉 ¡Correcto!", responses::colors::SUCCESS)
+                        .description(format!(
+                            "{} adivinó **{word}** (+10 puntos).",
+                            message.author.mention()
+                        )),
+                )
+                .await?;
+                solved = true;
+                break;
+            }
+        }
+        if !solved {
+            responses::reply_embed(
+                ctx,
+                responses::error_embed("⏰ Tiempo agotado", format!("La palabra era **{word}**.")),
+            )
+            .await?;
+        }
+    }
+
+    responses::reply_embed(
+        ctx,
+        responses::embed_colored("🏆 Resultado final", responses::colors::WARNING)
+            .description(scoreboard(&scores)),
+    )
+    .await
+}
+
+/// Adivina un número en el chat: 60 segundos por ronda y todos pueden participar
+#[poise::command(
+    slash_command,
+    prefix_command,
+    aliases("numeros", "guesschat"),
+    user_cooldown = 30,
+    category = "Diversión",
+    description_localized("es-ES", "Adivina un número entre todos")
+)]
+pub async fn adivina_chat(
+    ctx: crate::discord::Context<'_>,
+    #[description = "Rondas, entre 1 y 5"] #[description_localized("es-ES", "Rondas, entre 1 y 5")] rondas: Option<u8>,
+) -> Result<()> {
+    if !channel_allowed(ctx, "adivina_chat").await? {
+        return Ok(());
+    }
+    let rounds = rondas.unwrap_or(3).clamp(1, 5);
+    let mut scores: std::collections::HashMap<serenity::UserId, i32> = std::collections::HashMap::new();
+
+    for round in 1..=rounds {
+        let secret = rand::thread_rng().gen_range(1..=100);
+        responses::reply_embed(
+            ctx,
+            responses::embed_colored("🎲 Adivina el Número", responses::PRIMARY_COLOR)
+                .description(format!(
+                    "**Ronda {round}/{rounds}**\nHe pensado un número del 1 al 100.\nTienes 60 segundos. ¡Puede adivinar cualquiera!"
+                )),
+        )
+        .await?;
+
+        let collector = ctx
+            .channel_id()
+            .await_reply(ctx.serenity_context().shard.clone())
+            .timeout(Duration::from_secs(60));
+        let mut solved = false;
+        while let Some(message) = collector.next().await {
+            if message.author.bot {
+                continue;
+            }
+            if let Ok(guess) = message.content.trim().parse::<u32>() {
+                if guess == secret {
+                    let entry = scores.entry(message.author.id).or_insert(0);
+                    *entry += 10;
+                    responses::reply_embed(
+                        ctx,
+                        responses::embed_colored("🎉 ¡Correcto!", responses::colors::SUCCESS)
+                            .description(format!(
+                                "{} acertó el número **{secret}** (+10 puntos).",
+                                message.author.mention()
+                            )),
+                    )
+                    .await?;
+                    solved = true;
+                    break;
+                }
+            }
+        }
+        if !solved {
+            responses::reply_embed(
+                ctx,
+                responses::error_embed("⏰ Tiempo agotado", format!("El número era **{secret}**.")),
+            )
+            .await?;
+        }
+    }
+
+    responses::reply_embed(
+        ctx,
+        responses::embed_colored("🏆 Resultado final", responses::colors::WARNING)
+            .description(scoreboard(&scores)),
+    )
+    .await
+}
+
+/// Ahorcado en grupo: todos pueden enviar letras
+#[poise::command(
+    slash_command,
+    prefix_command,
+    aliases("hangmangroup", "ahorcadochat"),
+    user_cooldown = 30,
+    category = "Diversión",
+    description_localized("es-ES", "Juega al ahorcado con todos en el chat")
+)]
+pub async fn ahorcado_chat(ctx: crate::discord::Context<'_>) -> Result<()> {
+    if !channel_allowed(ctx, "ahorcado_chat").await? {
+        return Ok(());
+    }
+    let word = AHORCADO_WORDS[rand::thread_rng().gen_range(0..AHORCADO_WORDS.len())];
+    let mut shown: Vec<char> = word.chars().map(|_| '_').collect();
+    let mut used = Vec::new();
+    let mut left = 6i32;
+    let mut scores: std::collections::HashMap<serenity::UserId, i32> = std::collections::HashMap::new();
+
+    while left > 0 && shown.contains(&'_') {
+        responses::reply_embed(
+            ctx,
+            responses::embed_colored("🎪 Ahorcado en grupo", responses::PRIMARY_COLOR)
+                .description(format!(
+                    "**Palabra**: {}\n**Errores restantes**: {left}",
+                    shown.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")
+                ))
+                .field(
+                    "📝 Letras usadas",
+                    if used.is_empty() {
+                        "—".into()
+                    } else {
+                        used.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")
+                    },
+                    false,
+                )
+                .footer(serenity::CreateEmbedFooter::new(
+                    "Escribe una letra o la palabra completa. 60 segundos por turno.",
+                )),
+        )
+        .await?;
+
+        let collector = ctx
+            .channel_id()
+            .await_reply(ctx.serenity_context().shard.clone())
+            .timeout(Duration::from_secs(60));
+        let Some(message) = collector.next().await else {
+            break;
+        };
+        if message.author.bot {
+            continue;
+        }
+        let guess = normalize_answer(&message.content);
+        if guess == normalize_answer(word) {
+            let entry = scores.entry(message.author.id).or_insert(0);
+            *entry += 10;
+            shown = word.chars().collect();
+            break;
+        }
+        if guess.chars().count() != 1 || !guess.chars().all(|c| c.is_alphabetic()) {
+            continue;
+        }
+        let letter = guess.chars().next().unwrap();
+        if used.contains(&letter) {
+            continue;
+        }
+        used.push(letter);
+        if word.to_lowercase().contains(letter) {
+            let entry = scores.entry(message.author.id).or_insert(0);
+            *entry += 2;
+            for (i, ch) in word.to_lowercase().chars().enumerate() {
+                if ch == letter {
+                    shown[i] = letter;
+                }
+            }
+        } else {
+            left -= 1;
+        }
+    }
+
+    let outcome = if !shown.contains(&'_') {
+        format!("¡Adivinaron **{word}**!")
+    } else {
+        format!("La palabra era **{word}**.")
+    };
+    responses::reply_embed(
+        ctx,
+        responses::embed_colored("🏆 Ahorcado en grupo", responses::colors::WARNING)
+            .description(format!("{outcome}\n\n{}", scoreboard(&scores))),
+    )
+    .await
+}
+
+/// Trivia de cultura general: 60 segundos por pregunta y todos pueden responder
+#[poise::command(
+    slash_command,
+    prefix_command,
+    aliases("preguntas"),
+    user_cooldown = 30,
+    category = "Diversión",
+    description_localized("es-ES", "Trivia general, 60 segundos por pregunta")
+)]
+pub async fn trivia(ctx: crate::discord::Context<'_>) -> Result<()> {
+    if !channel_allowed(ctx, "trivia").await? {
+        return Ok(());
+    }
+    let mut scores: std::collections::HashMap<serenity::UserId, i32> = std::collections::HashMap::new();
+    let mut indices: Vec<usize> = (0..TRIVIA_QUESTIONS.len()).collect();
+    indices.sort_by_key(|_| rand::random::<u64>());
+    for question in indices.into_iter().take(5) {
+        let (text, answers) = TRIVIA_QUESTIONS[question];
+        responses::reply_embed(
+            ctx,
+            responses::embed_colored("🧠 Trivia", responses::PRIMARY_COLOR)
+                .description(text)
+                .footer(serenity::CreateEmbedFooter::new(
+                    "Tienes 60 segundos. ¡Responde cualquiera!",
+                )),
+        )
+        .await?;
+
+        let collector = ctx
+            .channel_id()
+            .await_reply(ctx.serenity_context().shard.clone())
+            .timeout(Duration::from_secs(60));
+        let mut solved = false;
+        while let Some(message) = collector.next().await {
+            if message.author.bot {
+                continue;
+            }
+            let answer = normalize_answer(&message.content);
+            if answers.iter().any(|a| normalize_answer(a) == answer) {
+                solved = true;
+                let entry = scores.entry(message.author.id).or_insert(0);
+                *entry += 10;
+                responses::reply_embed(
+                    ctx,
+                    responses::embed_colored("🎉 ¡Correcto!", responses::colors::SUCCESS)
+                        .description(format!(
+                            "{} acertó: **{text}** (+10 puntos).",
+                            message.author.mention()
+                        )),
+                )
+                .await?;
+                break;
+            }
+        }
+        if !solved {
+            responses::reply_embed(
+                ctx,
+                responses::error_embed(
+                    "⏰ Tiempo agotado",
+                    format!("La respuesta era **{}**.", answers[0]),
+                ),
+            )
+            .await?;
+        }
+    }
+
+    responses::reply_embed(
+        ctx,
+        responses::embed_colored("🏆 Resultado final", responses::colors::WARNING)
+            .description(scoreboard(&scores)),
+    )
+    .await
+}
+
+/// Reta a otro usuario a piedra, papel o tijera con botones
+#[poise::command(
+    slash_command,
+    prefix_command,
+    aliases("pptreto", "duelo"),
+    user_cooldown = 30,
+    category = "Diversión",
+    description_localized("es-ES", "Reta a otro usuario a piedra, papel o tijera")
+)]
+pub async fn rps_reto(
+    ctx: crate::discord::Context<'_>,
+    #[description = "Usuario al que retas"] #[description_localized("es-ES", "Usuario al que retas")] oponente: serenity::Member,
+    #[description = "Tu jugada: piedra, papel o tijera"] #[description_localized("es-ES", "Tu jugada: piedra, papel o tijera")] eleccion: String,
+) -> Result<()> {
+    if oponente.user.bot || oponente.user.id == ctx.author().id {
+        return responses::reply_ephemeral(ctx, "❌ Elige a otro usuario.").await;
+    }
+    let chosen = match eleccion.to_lowercase().as_str() {
+        "piedra" | "rock" => 0usize,
+        "papel" | "paper" => 1,
+        "tijera" | "scissors" => 2,
+        _ => return responses::reply_ephemeral(ctx, "❌ Elige piedra, papel o tijera.").await,
+    };
+    let options = ["piedra", "papel", "tijera"];
+    let emojis = ["✊", "✋", "✌️"];
+    let components = vec![serenity::CreateActionRow::Buttons(
+        (0..3)
+            .map(|i| {
+                serenity::CreateButton::new(format!("rpsreto:{i}"))
+                    .label(options[i])
+                    .emoji(serenity::ReactionType::Unicode(emojis[i].into()))
+                    .style(serenity::ButtonStyle::Primary)
+            })
+            .collect(),
+    )];
+    let message = ctx
+        .channel_id()
+        .send_message(
+            ctx.serenity_context(),
+            serenity::CreateMessage::new()
+                .content(format!(
+                    "{} te reta a piedra, papel o tijera. Tu jugada, {} ⏱️ 60 s",
+                    ctx.author().mention(),
+                    oponente.mention()
+                ))
+                .components(components),
+        )
+        .await
+        .map_err(BotError::Discord)?;
+    let message_id = message.id;
+
+    let collector = serenity::ComponentInteractionCollector::new(ctx.serenity_context().shard.clone())
+        .message_id(message_id)
+        .timeout(Duration::from_secs(60));
+    let Some(interaction) = collector.next().await else {
+        let _ = ctx.http().edit_message(
+            ctx.channel_id(),
+            message_id,
+            &serenity::EditMessage::new()
+                .content("⏰ El rival no respondió a tiempo.")
+                .components(vec![]),
+            Vec::new(),
+        )
+        .await;
+        return Ok(());
+    };
+    if interaction.user.id != oponente.user.id {
+        let _ = interaction
+            .create_response(
+                ctx.serenity_context(),
+                serenity::CreateInteractionResponse::Message(
+                    serenity::CreateInteractionResponseMessage::new()
+                        .content("❌ No es tu turno.")
+                        .ephemeral(true),
+                ),
+            )
+            .await;
+        return Ok(());
+    }
+    let pick = interaction
+        .data
+        .custom_id
+        .strip_prefix("rpsreto:")
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(3);
+    if pick > 2 {
+        return Ok(());
+    }
+    let result = if chosen == pick {
+        "🤝 ¡Empate!"
+    } else if (chosen == 0 && pick == 2) || (chosen == 1 && pick == 0) || (chosen == 2 && pick == 1) {
+        "🎉 ¡Ganó el retador!"
+    } else {
+        "🎉 ¡Ganó el rival!"
+    };
+    let _ = interaction
+        .create_response(
+            ctx.serenity_context(),
+            serenity::CreateInteractionResponse::Acknowledge,
+        )
+        .await;
+    let _ = ctx
+        .http()
+        .edit_message(
+            ctx.channel_id(),
+            message_id,
+            &serenity::EditMessage::new()
+                .content(format!(
+                    "{result}\n{}: {}\n{}: {}",
+                    ctx.author().mention(),
+                    emojis[chosen],
+                    options[chosen],
+                    oponente.mention(),
+                    emojis[pick],
+                    options[pick]
+                ))
+                .components(vec![]),
+            Vec::new(),
+        )
+        .await;
+    Ok(())
+}
+
+#[derive(Clone, Copy)]
+struct UnoCard {
+    color: usize,
+    number: u8,
+}
+
+const UNO_EMOJIS: [&str; 4] = ["🔴", "🟡", "🟢", "🔵"];
+
+/// UNO simplificado entre dos usuarios, con botones
+#[poise::command(
+    slash_command,
+    prefix_command,
+    aliases("unol"),
+    user_cooldown = 30,
+    category = "Diversión",
+    description_localized("es-ES", "Juega UNO simplificado con otro usuario")
+)]
+pub async fn uno(
+    ctx: crate::discord::Context<'_>,
+    #[description = "Oponente"] #[description_localized("es-ES", "Oponente")] oponente: serenity::Member,
+) -> Result<()> {
+    if oponente.user.bot || oponente.user.id == ctx.author().id {
+        return responses::reply_ephemeral(ctx, "❌ Elige a otro usuario.").await;
+    }
+    let ids = [ctx.author().id, oponente.user.id];
+
+    let mut deck: Vec<UnoCard> = Vec::new();
+    for color in 0..4 {
+        for number in 1..=7u8 {
+            deck.push(UnoCard { color, number });
+            deck.push(UnoCard { color, number });
+        }
+    }
+    deck.sort_by_key(|_| rand::random::<u64>());
+
+    let mut hands: [Vec<UnoCard>; 2] = [Vec::new(), Vec::new()];
+    for _ in 0..5 {
+        for hand in &mut hands {
+            if let Some(card) = deck.pop() {
+                hand.push(card);
+            }
+        }
+    }
+    let top = deck.pop().unwrap_or(UnoCard { color: 0, number: 1 });
+    let mut current_top = top;
+    let mut turn = 0usize;
+    let mut winner: Option<usize> = None;
+
+    let build_embed = |top: UnoCard, turn: usize, hands: &[Vec<UnoCard>; 2]| {
+        responses::embed_colored("🃏 UNO Lite", responses::PRIMARY_COLOR)
+            .description(format!(
+                "**Turno:** {}\n\n**Carta en la mesa:** {} {}\n\nTus cartas ({}):",
+                ids[turn].mention(),
+                UNO_EMOJIS[top.color],
+                top.number,
+                hands[turn].len()
+            ))
+            .field("👤 Rival", format!("{} cartas", hands[1 - turn].len()), false)
+            .footer(serenity::CreateEmbedFooter::new(
+                "Juega una carta del mismo color o número, o roba una.",
+            ))
+    };
+    let build_components = |hand: &[UnoCard]| -> Vec<serenity::CreateActionRow> {
+        let mut buttons: Vec<serenity::CreateButton> = hand
+            .iter()
+            .enumerate()
+            .map(|(index, card)| {
+                serenity::CreateButton::new(format!("uno:{index}"))
+                    .label(format!("{} {}", UNO_EMOJIS[card.color], card.number))
+                    .style(serenity::ButtonStyle::Primary)
+            })
+            .collect();
+        buttons.push(
+            serenity::CreateButton::new("uno:draw")
+                .label("🃏 Robar")
+                .style(serenity::ButtonStyle::Secondary),
+        );
+        vec![serenity::CreateActionRow::Buttons(buttons)]
+    };
+
+    let message = ctx
+        .channel_id()
+        .send_message(
+            ctx.serenity_context(),
+            serenity::CreateMessage::new()
+                .content(format!("{} vs {}", ctx.author().mention(), oponente.mention()))
+                .embed(build_embed(current_top, turn, &hands))
+                .components(build_components(&hands[turn])),
+        )
+        .await
+        .map_err(BotError::Discord)?;
+    let message_id = message.id;
+
+    while winner.is_none() {
+        let collector = serenity::ComponentInteractionCollector::new(ctx.serenity_context().shard.clone())
+            .message_id(message_id)
+            .timeout(Duration::from_secs(300));
+        let Some(interaction) = collector.next().await else {
+            break;
+        };
+        if interaction.user.id != ids[turn] {
+            let _ = interaction
+                .create_response(
+                    ctx.serenity_context(),
+                    serenity::CreateInteractionResponse::Message(
+                        serenity::CreateInteractionResponseMessage::new()
+                            .content("❌ No es tu turno.")
+                            .ephemeral(true),
+                    ),
+                )
+                .await;
+            continue;
+        }
+        let custom_id = interaction.data.custom_id.clone();
+        if custom_id == "uno:draw" {
+            if hands[turn].len() < 20 {
+                if let Some(card) = deck.pop() {
+                    hands[turn].push(card);
+                }
+            }
+            turn = 1 - turn;
+        } else if let Some(index) = custom_id.strip_prefix("uno:").and_then(|s| s.parse::<usize>().ok()) {
+            if index >= hands[turn].len() {
+                continue;
+            }
+            let card = hands[turn][index];
+            if card.color == current_top.color || card.number == current_top.number {
+                current_top = card;
+                hands[turn].remove(index);
+                if hands[turn].is_empty() {
+                    winner = Some(turn);
+                } else {
+                    turn = 1 - turn;
+                }
+            } else {
+                let _ = interaction
+                    .create_response(
+                        ctx.serenity_context(),
+                        serenity::CreateInteractionResponse::Message(
+                            serenity::CreateInteractionResponseMessage::new()
+                                .content("❌ Esa carta no sirve: usa el mismo color o número.")
+                                .ephemeral(true),
+                        ),
+                    )
+                    .await;
+                continue;
+            }
+        } else {
+            continue;
+        }
+
+        let embed = if let Some(w) = winner {
+            responses::embed_colored("🎉 ¡Victoria!", responses::colors::SUCCESS)
+                .description(format!("{} se quedó sin cartas. ¡Ganó!", ids[w].mention()))
+        } else {
+            build_embed(current_top, turn, &hands)
+        };
+        let edit = serenity::EditMessage::new().embed(embed);
+        let edit = if winner.is_some() {
+            edit.components(vec![])
+        } else {
+            edit.components(build_components(&hands[turn]))
+        };
+        let _ = interaction
+            .create_response(
+                ctx.serenity_context(),
+                serenity::CreateInteractionResponse::Acknowledge,
+            )
+            .await;
+        let _ = ctx
+            .http()
+            .edit_message(ctx.channel_id(), message_id, &edit, Vec::new())
+            .await;
+    }
+    Ok(())
+}
+
 pub fn command_tree() -> Vec<poise::Command<Data, crate::error::BotError>> {
     vec![
         dado(),
@@ -1159,10 +1839,16 @@ pub fn command_tree() -> Vec<poise::Command<Data, crate::error::BotError>> {
         ship(),
         tictactoe(),
         rps(),
+        rps_reto(),
         adivina(),
+        adivina_chat(),
         ahorcado(),
+        ahorcado_chat(),
         palabra(),
+        palabra_chat(),
         verdad_reto(),
+        trivia(),
+        uno(),
         meme(),
     ]
 }
